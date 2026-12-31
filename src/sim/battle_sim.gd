@@ -1121,7 +1121,7 @@ func _step_foes() -> void:
 				continue
 		var spd := _e_speed[ty]
 		if not builds.is_empty():
-			var s := _obstacles(i, ty, gy)
+			var s := _obstacles(i, ty, gx)
 			if s.x < 0.0:
 				moving[i] = 0
 				continue
@@ -1154,7 +1154,7 @@ func _far_ally(ax: float, ay: float) -> int:
 
 
 ## x = facteur de vitesse (< 0 : arrêté, occupé à abattre un mur), y = contournement (-1, 0, 1).
-func _obstacles(i: int, ty: int, _gy: float) -> Vector2:
+func _obstacles(i: int, ty: int, gx: float) -> Vector2:
 	var out := Vector2(1.0, 0.0)
 	var r := _e_radius[ty]
 	for b in builds:
@@ -1165,7 +1165,12 @@ func _obstacles(i: int, ty: int, _gy: float) -> Vector2:
 		var hh: float = b.h * 0.5
 		match b.kind:
 			"wall":
-				if dx > 0.0 and dx < b.w * 0.5 + r + 0.7 and absf(dy) < hh + r * 0.5:
+				# Seul un ennemi qui va vers la gauche est arrêté : passé derrière, il peut se retourner.
+				if gx < x[i] and dx > 0.0 and dx < b.w * 0.5 + r + 0.7 and absf(dy) < hh + r * 0.5:
+					if _e_mass[ty] >= 20.0: # un boss piétine le mur, sans attendre son prochain coup
+						b.hp -= float(bal.builds.wall.trample) * DT
+						b.hit = tick
+						return Vector2(-1.0, 0.0)
 					var edge := hh - absf(dy)
 					var side := 1.0 if dy >= 0.0 else -1.0
 					var by: float = b.y + side * (hh + 0.8)
@@ -1398,7 +1403,9 @@ func _step_charges() -> void:
 					_kill_credit = ""
 				break
 		if c.left <= 0.0 or not alive[i] or stun[i] > 0.0:
-			charges.remove_at(k)
+			var at := charges.find(c) # une parade a pu déjà retirer cette charge
+			if at >= 0:
+				charges.remove_at(at)
 
 
 # ------------------------------------------------------------------ Dégâts

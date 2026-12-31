@@ -150,6 +150,52 @@ func test_wall_blocks() -> void:
 	check(s.builds[1].hp < s.builds[1].max_hp, "il l'attaque")
 
 
+func test_boss_tramples_wall() -> void:
+	for id: String in ["elephant", "cyclops", "godking"]:
+		var s := new_run().sim
+		s.start_wave(5)
+		s.spawn_queue.clear()
+		s.add_build("wall", 44.0, 12.0, 0.0, true)
+		s.spawn(type_of(s, id), 47.0, 12.0)
+		for _i in 600:
+			s.step(BattleInput.new())
+			if s.builds.is_empty():
+				break
+		check(s.builds.is_empty(), id + " piétine le mur")
+
+
+func test_foe_behind_wall_turns_back() -> void:
+	var s := new_run().sim
+	var o := s._obstacles(_foe_by_wall(s), 0, 60.0)
+	check(o.x > 0.0, "il peut repartir vers la droite")
+	o = s._obstacles(s.FOE, 0, 0.0)
+	check(o.x < 0.0, "arrêté vers la gauche")
+
+
+func _foe_by_wall(s: BattleSim) -> int:
+	s.start_wave(1)
+	s.spawn_queue.clear()
+	s.add_build("wall", 40.0, 12.0, 0.0, true)
+	return s.spawn(type_of(s, "levy"), 41.2, 12.0)
+
+
+func test_parried_charge_keeps_others() -> void:
+	var s := new_run().sim
+	s.start_wave(9)
+	s.spawn_queue.clear()
+	var other := s.spawn(type_of(s, "minotaur"), 60.0, 3.0)
+	var e := s.spawn(type_of(s, "minotaur"), s.x[s.king] + 1.5, s.y[s.king])
+	var base := {"dir": Vector2.LEFT, "left": 13.0, "r": 1.4, "push": 1.0, "damage": 30.0}
+	for i: int in [e, other]:
+		s.charges.append(base.merged({"i": i, "uid": s._uid[i], "hit": {}}))
+	var input := BattleInput.new()
+	input.aim = Vector2.RIGHT
+	input.block = true
+	s.step(input)
+	check(s.stun[e] > 0.0, "charge parée")
+	check(s.charges.size() == 1 and s.charges[0].i == other, "l'autre charge continue")
+
+
 func test_charge_stopped_by_stakes() -> void:
 	var s := new_run().sim
 	s.start_wave(9)

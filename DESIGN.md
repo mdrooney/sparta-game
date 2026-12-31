@@ -41,7 +41,7 @@ Armes : lance (départ), glaive, massue, disque, arc. Les quatre dernières se d
 
 | Touche | Posture | Pour | Contre |
 |---|---|---|---|
-| 1 | **Phalange** | bloque 65 % de face, deux rangs frappent | lente, prend mal les zones |
+| 1 | **Phalange** | bloque 55 % de face, deux rangs frappent | lente, prend mal les zones |
 | 2 | **Assaut** | dégâts ×1,5, chacun poursuit | bloque 20 %, la ligne se disloque |
 | 3 | **Tortue** | bloque 92 % des flèches, 80 % des coups | ne frappe pas |
 
@@ -62,7 +62,8 @@ Sous 44 hommes, la ligne se resserre au centre et ne barre plus le défilé : c'
 ## 4. Vagues
 
 `budget(n)` points dépensés en ennemis selon les paliers. Un boss toutes les 5 vagues. PV et dégâts ennemis montent à chaque
-vague, sans plafond. Chaque ennemi pose une question :
+vague, sans plafond. La horde est dense dès le début (225 points à la vague 1, +8 % par vague) : ce sont surtout sa
+résistance et ses coups qui montent, pas le nombre d'escouades. Chaque ennemi pose une question :
 
 | Ennemi | Vague | Question | Réponse |
 |---|---|---|---|
@@ -75,7 +76,8 @@ vague, sans plafond. Chaque ennemi pose une question :
 | Minotaure | 9 | charge en ligne annoncée à travers les rangs | mur, pieux, parade |
 
 Boss, en rotation : **éléphant de guerre** (charge, piétinement), **cyclope** (rocher, frappe au sol),
-**roi-dieu** (foudre, appel de renforts). Chaque rotation les renforce.
+**roi-dieu** (foudre, appel de renforts). Chaque rotation les renforce. Un boss arrive avec
+son escorte et tombe en 35 à 60 s une fois au contact, sous les coups d'une troupe normale ; ses coups tuent net un homme sans cuirasse améliorée.
 
 ## 5. Butin et camp
 
@@ -83,18 +85,20 @@ Boss, en rotation : **éléphant de guerre** (charge, piétinement), **cyclope**
 - **Bonus au sol** (≈ 1 % des morts, 12 s, le roi doit les ramasser) : Vin (soigne autour), Rage d'Arès (dégâts ×2, 8 s),
   Égide (invulnérables 5 s), Foudre (frappe 12 ennemis), Faisceau (une volée de javelots).
 - **Après chaque vague** : une **faveur des dieux** parmi trois, puis le camp :
-  - soigner les blessés, réparer les boucliers (coût selon les dégâts réels ; un tiers est rendu gratuitement) ;
-  - améliorer lances, boucliers, cuirasses, javelots, arme du roi (niveaux sans plafond, coût croissant) ;
+  - soigner les blessés, réparer les boucliers (0,12 bronze par point de vie, 0,05 par point de bouclier ; un tiers est rendu
+    gratuitement). Une vague dure coûte ainsi 20 à 50 % du bronze en caisse : on choisit entre soigner et améliorer ;
+  - améliorer lances, boucliers, cuirasses, javelots, arme du roi (sans plafond, sauf les boucliers : 5 niveaux ; coût croissant) ;
   - bâtir, en cliquant sur le terrain : mur de cadavres, pieux, fosse d'huile. Ce qui tient encore debout reste.
 - L'aperçu de la vague suivante est toujours affiché au camp.
 
 **Murs** : les ennemis les contournent par une brèche proche, sinon les abattent ; les hoplites frappent et passent par-dessus.
-Barrer deux tiers du défilé crée donc un goulet.
+Barrer deux tiers du défilé crée donc un goulet. Un boss ne contourne pas : il piétine un mur neuf en deux secondes.
 
 ## 6. Exploits (progression entre les parties)
 
 Des objectifs réalisés en jeu débloquent définitivement armes, faveurs et constructions. L'écran « Exploits » montre tout,
 avec la progression ; un bandeau l'annonce en pleine partie. Débloquer **élargit** le choix, sans bonus de statistiques permanent.
+Rythme visé : 3 à 5 exploits dès la première partie, les derniers vers la dixième. Tout débloqué vaut 2 à 4 vagues de plus.
 
 ## 7. Fin
 
@@ -108,7 +112,9 @@ exploits débloqués, records, et la **stèle** : le nom des 300, avec la vague 
 1. 300 vivants au départ, roi compris ; le compte ne remonte jamais.
 2. Partie finie si et seulement si le compte est 0.
 3. Roi mort avec des survivants : nouveau roi en 2 s.
-4. La phalange immobile sans aucune action du joueur meurt avant la vague 12 ; un bot moyen atteint 10 à 18.
+4. La phalange immobile sans aucune action du joueur meurt avant la vague 12. Sur 12 parties ou plus, faveurs initiales :
+   fin médiane du bot moyen aux vagues 11 à 15, du bot adroit aux vagues 14 à 20. Vivants médians du bot moyen :
+   environ 290 à la vague 3, 270 à la 5, 200 à la 8, 110 à la 11.
 5. Tortue contre archers : au moins 3 fois moins de pertes que l'assaut immobile.
 6. Un pas de simulation à 300 + 420 combattants tient en moins de 10 ms en moyenne.
 7. Chaque exploit est réalisable et débloque quelque chose qui existe.

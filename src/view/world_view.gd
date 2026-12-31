@@ -617,7 +617,11 @@ func _draw_low(cam: float, blend: float) -> void:
 			if _rng.randf() < 0.5:
 				_particles.burst(Vector2(x + cam, y - h), 1, Color("#8fe06a"), 40.0, NAN, 1.0, 0.4, -60.0, 6.0)
 		else:
-			_shots.put_rotated(_atlas.fx, SpriteBatch.OVERLAY, 4.0 if kind == BattleSim.SHOT_ARROW else 5.0, 0.0, x, y - h, 1.0, 1.0, atan2(dy, dx), pivot, clear)
+			# Une volée part de 300 mains à la fois : javelots courts et pâles au départ, pour ne pas couvrir la troupe.
+			var javelin := kind == BattleSim.SHOT_JAVELIN
+			var size := 0.6 if javelin else 1.0
+			_shots.put_rotated(_atlas.fx, SpriteBatch.OVERLAY, 5.0 if javelin else 4.0, 0.0, x, y - h, size, size, atan2(dy, dx), pivot, clear,
+					lerpf(0.35, 1.0, minf(k / 0.35, 1.0)) if javelin else 1.0)
 	_low.commit()
 	for i in range(_discs.size() - 1, -1, -1):
 		var d := _discs[i]
