@@ -37,6 +37,7 @@ enum Ev {
 	PICKUP,       ## x, y, genre
 	LEAP,         ## i
 	CHAIN,        ## PackedVector2Array des points du ricochet
+	SHOOT,        ## genre, équipe, x, y du tireur
 }
 
 enum { SHOT_ARROW, SHOT_JAVELIN, SHOT_POT }
@@ -1541,6 +1542,7 @@ func _shoot(kind: int, team: int, ax: float, ay: float, bx: float, by: float, du
 	shot_t[n] = 0.0
 	shot_dur[n] = dur
 	shot_dmg[n] = dmg
+	events.append([Ev.SHOOT, kind, team, ax, ay])
 
 
 func _step_shots() -> void:

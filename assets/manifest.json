@@ -1,175 +1,13 @@
 {
  "display_scale": 2,
- "source": "placeholder",
+ "source": "pixellab",
  "characters": {
   "hoplite": {
    "file": "hoplite.png",
-   "frame_width": 72,
-   "frame_height": 52,
-   "anchor": [
-    26,
-    47
-   ],
-   "animations": {
-    "idle": {
-     "row": 0,
-     "frames": 1,
-     "fps": 1
-    },
-    "walk": {
-     "row": 1,
-     "frames": 6,
-     "fps": 11
-    },
-    "attack": {
-     "row": 2,
-     "frames": 6,
-     "fps": 14,
-     "hit_frame": 3
-    }
-   }
-  },
-  "king": {
-   "file": "king.png",
-   "frame_width": 80,
-   "frame_height": 60,
-   "anchor": [
-    28,
-    54
-   ],
-   "animations": {
-    "idle": {
-     "row": 0,
-     "frames": 1,
-     "fps": 1
-    },
-    "walk": {
-     "row": 1,
-     "frames": 6,
-     "fps": 11
-    },
-    "attack": {
-     "row": 2,
-     "frames": 6,
-     "fps": 14,
-     "hit_frame": 3
-    }
-   }
-  },
-  "levy": {
-   "file": "levy.png",
    "frame_width": 64,
    "frame_height": 48,
    "anchor": [
-    26,
-    43
-   ],
-   "animations": {
-    "idle": {
-     "row": 0,
-     "frames": 1,
-     "fps": 1
-    },
-    "walk": {
-     "row": 1,
-     "frames": 6,
-     "fps": 11
-    },
-    "attack": {
-     "row": 2,
-     "frames": 6,
-     "fps": 14,
-     "hit_frame": 3
-    }
-   }
-  },
-  "archer": {
-   "file": "archer.png",
-   "frame_width": 64,
-   "frame_height": 48,
-   "anchor": [
-    26,
-    43
-   ],
-   "animations": {
-    "idle": {
-     "row": 0,
-     "frames": 1,
-     "fps": 1
-    },
-    "walk": {
-     "row": 1,
-     "frames": 6,
-     "fps": 11
-    },
-    "attack": {
-     "row": 2,
-     "frames": 6,
-     "fps": 14,
-     "hit_frame": 3
-    }
-   }
-  },
-  "hound": {
-   "file": "hound.png",
-   "frame_width": 60,
-   "frame_height": 38,
-   "anchor": [
-    27,
-    33
-   ],
-   "animations": {
-    "idle": {
-     "row": 0,
-     "frames": 1,
-     "fps": 1
-    },
-    "walk": {
-     "row": 1,
-     "frames": 6,
-     "fps": 14
-    },
-    "attack": {
-     "row": 2,
-     "frames": 6,
-     "fps": 14,
-     "hit_frame": 3
-    }
-   }
-  },
-  "mask": {
-   "file": "mask.png",
-   "frame_width": 68,
-   "frame_height": 52,
-   "anchor": [
-    28,
-    47
-   ],
-   "animations": {
-    "idle": {
-     "row": 0,
-     "frames": 1,
-     "fps": 1
-    },
-    "walk": {
-     "row": 1,
-     "frames": 6,
-     "fps": 11
-    },
-    "attack": {
-     "row": 2,
-     "frames": 6,
-     "fps": 14,
-     "hit_frame": 3
-    }
-   }
-  },
-  "alchemist": {
-   "file": "alchemist.png",
-   "frame_width": 60,
-   "frame_height": 50,
-   "anchor": [
-    26,
+    30,
     45
    ],
    "animations": {
@@ -180,7 +18,135 @@
     },
     "walk": {
      "row": 1,
+     "frames": 8,
+     "fps": 11
+    },
+    "attack": {
+     "row": 2,
      "frames": 6,
+     "fps": 14,
+     "hit_frame": 2
+    },
+    "death": {
+     "row": 3,
+     "frames": 6,
+     "fps": 11
+    }
+   }
+  },
+  "hoplite_b": {
+   "file": "hoplite_b.png",
+   "frame_width": 64,
+   "frame_height": 48,
+   "anchor": [
+    30,
+    45
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 8,
+     "fps": 11
+    },
+    "attack": {
+     "row": 2,
+     "frames": 6,
+     "fps": 14,
+     "hit_frame": 2
+    },
+    "death": {
+     "row": 3,
+     "frames": 6,
+     "fps": 11
+    }
+   }
+  },
+  "hoplite_c": {
+   "file": "hoplite_c.png",
+   "frame_width": 64,
+   "frame_height": 48,
+   "anchor": [
+    30,
+    45
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 8,
+     "fps": 11
+    },
+    "attack": {
+     "row": 2,
+     "frames": 6,
+     "fps": 14,
+     "hit_frame": 2
+    },
+    "death": {
+     "row": 3,
+     "frames": 6,
+     "fps": 11
+    }
+   }
+  },
+  "hoplite_d": {
+   "file": "hoplite_d.png",
+   "frame_width": 64,
+   "frame_height": 48,
+   "anchor": [
+    30,
+    45
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 8,
+     "fps": 11
+    },
+    "attack": {
+     "row": 2,
+     "frames": 6,
+     "fps": 14,
+     "hit_frame": 2
+    },
+    "death": {
+     "row": 3,
+     "frames": 6,
+     "fps": 11
+    }
+   }
+  },
+  "king": {
+   "file": "king.png",
+   "frame_width": 90,
+   "frame_height": 58,
+   "anchor": [
+    32,
+    56
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 8,
      "fps": 11
     },
     "attack": {
@@ -188,15 +154,212 @@
      "frames": 6,
      "fps": 14,
      "hit_frame": 3
+    },
+    "death": {
+     "row": 3,
+     "frames": 6,
+     "fps": 10
+    }
+   }
+  },
+  "levy": {
+   "file": "levy.png",
+   "frame_width": 56,
+   "frame_height": 38,
+   "anchor": [
+    25,
+    35
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 8,
+     "fps": 11
+    },
+    "attack": {
+     "row": 2,
+     "frames": 6,
+     "fps": 14,
+     "hit_frame": 2
+    },
+    "death": {
+     "row": 3,
+     "frames": 6,
+     "fps": 11
+    }
+   }
+  },
+  "archer": {
+   "file": "archer.png",
+   "frame_width": 58,
+   "frame_height": 44,
+   "anchor": [
+    24,
+    42
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 6,
+     "fps": 10
+    },
+    "attack": {
+     "row": 2,
+     "frames": 6,
+     "fps": 12,
+     "hit_frame": 4
+    },
+    "death": {
+     "row": 3,
+     "frames": 5,
+     "fps": 10
+    }
+   }
+  },
+  "hound": {
+   "file": "hound.png",
+   "frame_width": 54,
+   "frame_height": 44,
+   "anchor": [
+    24,
+    36
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 6,
+     "fps": 15
+    },
+    "attack": {
+     "row": 2,
+     "frames": 7,
+     "fps": 16,
+     "hit_frame": 2
+    },
+    "death": {
+     "row": 3,
+     "frames": 5,
+     "fps": 11
+    }
+   }
+  },
+  "mask": {
+   "file": "mask.png",
+   "frame_width": 80,
+   "frame_height": 62,
+   "anchor": [
+    37,
+    58
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 7,
+     "fps": 11
+    },
+    "attack": {
+     "row": 2,
+     "frames": 6,
+     "fps": 14,
+     "hit_frame": 2
+    },
+    "death": {
+     "row": 3,
+     "frames": 6,
+     "fps": 11
+    }
+   }
+  },
+  "alchemist": {
+   "file": "alchemist.png",
+   "frame_width": 60,
+   "frame_height": 50,
+   "anchor": [
+    26,
+    48
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 6,
+     "fps": 9
+    },
+    "attack": {
+     "row": 2,
+     "frames": 7,
+     "fps": 12,
+     "hit_frame": 5
+    },
+    "death": {
+     "row": 3,
+     "frames": 6,
+     "fps": 11
     }
    }
   },
   "brute": {
    "file": "brute.png",
-   "frame_width": 120,
+   "frame_width": 110,
+   "frame_height": 80,
+   "anchor": [
+    44,
+    74
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 8,
+     "fps": 9
+    },
+    "attack": {
+     "row": 2,
+     "frames": 7,
+     "fps": 12,
+     "hit_frame": 4
+    },
+    "death": {
+     "row": 3,
+     "frames": 6,
+     "fps": 9
+    }
+   }
+  },
+  "minotaur": {
+   "file": "minotaur.png",
+   "frame_width": 104,
    "frame_height": 84,
    "anchor": [
-    46,
+    45,
     77
    ],
    "animations": {
@@ -207,51 +370,29 @@
     },
     "walk": {
      "row": 1,
-     "frames": 6,
-     "fps": 8
+     "frames": 8,
+     "fps": 9
     },
     "attack": {
      "row": 2,
-     "frames": 6,
-     "fps": 14,
-     "hit_frame": 3
-    }
-   }
-  },
-  "minotaur": {
-   "file": "minotaur.png",
-   "frame_width": 124,
-   "frame_height": 88,
-   "anchor": [
-    48,
-    81
-   ],
-   "animations": {
-    "idle": {
-     "row": 0,
-     "frames": 1,
-     "fps": 1
+     "frames": 8,
+     "fps": 12,
+     "hit_frame": 4
     },
-    "walk": {
-     "row": 1,
+    "death": {
+     "row": 3,
      "frames": 6,
-     "fps": 8
-    },
-    "attack": {
-     "row": 2,
-     "frames": 6,
-     "fps": 14,
-     "hit_frame": 3
+     "fps": 9
     }
    }
   },
   "elephant": {
    "file": "elephant.png",
-   "frame_width": 210,
-   "frame_height": 142,
+   "frame_width": 156,
+   "frame_height": 134,
    "anchor": [
-    88,
-    133
+    62,
+    119
    ],
    "animations": {
     "idle": {
@@ -261,24 +402,29 @@
     },
     "walk": {
      "row": 1,
-     "frames": 6,
-     "fps": 8
+     "frames": 8,
+     "fps": 9
     },
     "attack": {
      "row": 2,
-     "frames": 6,
-     "fps": 14,
-     "hit_frame": 3
+     "frames": 8,
+     "fps": 11,
+     "hit_frame": 5
+    },
+    "death": {
+     "row": 3,
+     "frames": 8,
+     "fps": 8
     }
    }
   },
   "cyclops": {
    "file": "cyclops.png",
-   "frame_width": 200,
-   "frame_height": 140,
+   "frame_width": 154,
+   "frame_height": 128,
    "anchor": [
-    80,
-    131
+    61,
+    117
    ],
    "animations": {
     "idle": {
@@ -288,24 +434,29 @@
     },
     "walk": {
      "row": 1,
-     "frames": 6,
-     "fps": 8
+     "frames": 8,
+     "fps": 9
     },
     "attack": {
      "row": 2,
-     "frames": 6,
-     "fps": 14,
-     "hit_frame": 3
+     "frames": 8,
+     "fps": 12,
+     "hit_frame": 4
+    },
+    "death": {
+     "row": 3,
+     "frames": 7,
+     "fps": 8
     }
    }
   },
   "godking": {
    "file": "godking.png",
-   "frame_width": 170,
-   "frame_height": 122,
+   "frame_width": 136,
+   "frame_height": 114,
    "anchor": [
-    70,
-    113
+    53,
+    106
    ],
    "animations": {
     "idle": {
@@ -315,14 +466,19 @@
     },
     "walk": {
      "row": 1,
-     "frames": 6,
-     "fps": 8
+     "frames": 8,
+     "fps": 9
     },
     "attack": {
      "row": 2,
-     "frames": 6,
-     "fps": 14,
-     "hit_frame": 3
+     "frames": 8,
+     "fps": 12,
+     "hit_frame": 4
+    },
+    "death": {
+     "row": 3,
+     "frames": 7,
+     "fps": 9
     }
    }
   }
@@ -348,20 +504,20 @@
   },
   "oil": {
    "file": "oil.png",
-   "width": 96,
-   "height": 122,
+   "width": 79,
+   "height": 99,
    "anchor": [
-    48,
-    61
+    39,
+    49
    ]
   },
   "rock": {
    "file": "rock.png",
-   "width": 26,
-   "height": 26,
+   "width": 16,
+   "height": 16,
    "anchor": [
-    13,
-    13
+    8,
+    8
    ]
   }
  },
@@ -424,5 +580,19 @@
   "ground": "ground.png",
   "edge": "edge.png",
   "title": "title.png"
+ },
+ "music": {
+  "camp": {
+   "file": "music/camp.ogg",
+   "loop_offset": 47.299
+  },
+  "battle": {
+   "file": "music/battle.ogg",
+   "loop_offset": 52.2681
+  },
+  "boss": {
+   "file": "music/boss.ogg",
+   "loop_offset": 52.1752
+  }
  }
 }

@@ -15,6 +15,8 @@ const GHOST := 1400
 const HELMET := 1401
 const TRAIL := 1410
 const NONE := Color(0, 0, 0, 0)
+## Tenues des hoplites : part cumulée de la troupe. Chaque homme garde la sienne toute la partie.
+const LOOKS := {"hoplite": 0.40, "hoplite_b": 0.65, "hoplite_d": 0.90, "hoplite_c": 1.0}
 const FX_SHIELD_UP := 1.0
 const FX_SHIELD_FRONT := 2.0
 const FX_STAR := 8.0
@@ -58,6 +60,8 @@ var _idle_row := PackedInt32Array()
 var _wind := PackedFloat32Array()
 var _heavy := PackedByteArray()
 var _king_sheet := 0
+## Par homme : son entrée dans les tableaux par type.
+var _look := PackedInt32Array()
 var _ally_wind := 0.2
 
 
@@ -78,6 +82,19 @@ func setup(atlas_: SpriteAtlas, info: PackedVector4Array, bodies_: BodiesView, l
 	_register("hoplite", _ally_wind, false)
 	for id: String in bal.enemies:
 		_register(id, bal.enemies[id].windup, bal.enemies[id].radius >= 0.8)
+	var kinds := {}
+	for name: String in LOOKS:
+		kinds[name] = 0
+		if name != "hoplite" and atlas.index.has(name):
+			kinds[name] = _sheet.size()
+			_register(name, _ally_wind, false)
+	_look.resize(FOE)
+	for i in FOE:
+		var r := fposmod((i + 1) * 0.6180339887, 1.0)
+		for name: String in LOOKS:
+			if r < LOOKS[name]:
+				_look[i] = kinds[name]
+				break
 	men.setup(atlas, info, CAPACITY)
 	var shade := MultiMeshInstance2D.new()
 	shade.multimesh = men.multimesh
@@ -117,8 +134,8 @@ func variation(i: int) -> float:
 	return _variation[i]
 
 
-func sheet_of(type: int, king: bool) -> int:
-	return _king_sheet if king else _sheet[type + 1]
+func sheet_of(i: int, type: int, king: bool) -> int:
+	return _king_sheet if king else _sheet[_look[i] if type < 0 else type + 1]
 
 
 func set_tint(tick: int, men_: float, king: float) -> void:
@@ -185,7 +202,7 @@ func render(s: BattleSim, cam_x: float, blend: float, clock: float) -> void:
 			n = men.n
 			continue
 		var ally := i < FOE
-		var k := types[i] + 1
+		var k := _look[i] if ally else types[i] + 1
 		var x := (pxs[i] + (xs[i] - pxs[i]) * blend) * 40.0 - cam_x
 		var y := 300.0 + (pys[i] + (ys[i] - pys[i]) * blend) * 26.0
 		var sx := scale if face[i] >= 0 else -scale

@@ -175,7 +175,7 @@ CHARS = {
                         "death": ("death2", (8, 12), [3, 4, 5, 6, 7, 8], 11)}),
     "alchemist": ((28, 44), {"walk": ("walk", (0, 0), range(2, 8), 9), "attack": ("attack2", (2, 8), [1, 2, 3, 4, 6, 7, 8], 12, 5),
                              "death": ("death", (0, 0), [1, 3, 4, 5, 6, 8], 11)}),
-    "brute": ((45, 75), {**BIG, "death": ("death", (0, 0), [2, 3, 4, 5, 6, 8], 9)}),
+    "brute": ((45, 75), {**BIG, "attack": ("attack", (0, 0), [1, 2, 3, 4, 6, 7, 8], 12, 4), "death": ("death", (0, 0), [2, 3, 4, 5, 6, 8], 9)}),
     "minotaur": ((49, 78), BIG),
     "elephant": ((72, 122), {**BIG, "attack": ("attack", (0, 0), range(1, 9), 11, 5), "death": ("death2", (0, 0), range(1, 9), 8)}),
     "cyclops": ((78, 123), {**BIG, "death": ("death2", (0, 0), [1, 2, 3, 4, 5, 6, 8], 8)}),
@@ -229,14 +229,100 @@ def frame(name, anim, seq, i, pal):
         if drop:
             for y, x in part:
                 out[y, x] = 0
+    if name == "elephant":
+        return tower(Image.fromarray(out), anim, i)
     return Image.fromarray(out)
+
+
+def glow(a):
+    """Rouge et bronze des hoplites éclaircis : en rangs serrés on ne voit que cimiers, casques et haut des boucliers."""
+    out = a.copy()
+    for c in np.unique(a[a[..., 3] > 0][:, :3], axis=0):
+        h, s, v = colorsys.rgb_to_hsv(*(c / 255))
+        red = (h < 12 / 360 or h > 335 / 360) and s > .7
+        if red or (25 / 360 < h < 50 / 360 and s > .45 and v > .4):
+            v = min(v * (1.15 if red else 1.12), .98)
+            h, s = (4 / 360, s * .92) if red else (h, s)     # carmin chaud de la palette, sans rose
+            out[(a[..., :3] == c).all(-1) & (a[..., 3] > 0), :3] = [round(q * 255) for q in colorsys.hsv_to_rgb(h, s, v)]
+    return out
+
+
+# Tour de l'éléphant : penchée en arrière (degrés) quand il se cabre.
+TILT = {("attack", 1): 4, ("attack", 2): 20, ("attack", 3): 23, ("attack", 4): 23, ("attack", 5): 23}
+
+
+def war_tower():
+    """`raw/tower_d.png` : bois assombri, bannières à l'indigo du caparaçon, murs raccourcis de 3 px, lances rehaussées."""
+    a = np.asarray(load("tower_d")).copy()
+    a = np.delete(a, (24, 25, 26), 0)
+    for c in np.unique(a[a[..., 3] > 0][:, :3], axis=0):
+        h, s, v = colorsys.rgb_to_hsv(*(c / 255))
+        if s < .35 or v < .1 or (40 / 360 < h < 50 / 360):
+            continue                                               # acier, contour, filet d'or
+        if .55 < h < .75:
+            h, s, v = 233 / 360, .5, .56 if v > .5 else .33
+        else:
+            h, s, v = 22 / 360, min(s, .62), v * .8 + .02
+        a[(a[..., :3] == c).all(-1) & (a[..., 3] > 0), :3] = [round(q * 255) for q in colorsys.hsv_to_rgb(h, s, v)]
+    a[1:7, 12:15], a[1:7, 21:24] = 0, 0                            # petites pointes d'origine
+    a[4:9, 16:20][a[4:9, 16:20, 2] > 90] = rgb("#241612")
+    body = Image.fromarray(a)
+    out = Image.new("RGBA", (body.width, body.height + 8), (0, 0, 0, 0))
+    k, e, d, w = (rgb(c) for c in ("#050404", "#c8dce7", "#7f909b", "#8a6238"))
+    for x, top, foot in ((12, 2, 18), (17, 0, 12), (22, 2, 18)):
+        rows = [(0, k, 0), (k, e, k), (k, e, d, k), (k, e, d, k), (k, d, k)] + [(k, w, k)] * (foot - top - 5)
+        for j, r in enumerate(rows):
+            for i, c in enumerate(r):
+                if c:
+                    out.putpixel((x + i, top + j), c)
+    out.alpha_composite(body, (0, 8))
+    return out
+
+
+def tower(im, anim="idle", i=0):
+    """Remplace la caisse vide dessinée par PixelLab par la tour de guerre `war_tower()`, calée sur le centre de la caisse."""
+    a = np.asarray(im).copy()
+    r, g, b = (a[..., k].astype(int) for k in range(3))
+    wood = (a[..., 3] > 0) & (r > g + 25) & (g > b + 20) & (r > 90)
+    wood[76:], wood[:, 100:] = False, False
+    box = np.zeros_like(wood)
+    for y, x in pieces(wood)[0]:
+        box[y, x] = True
+    ys, xs = box.nonzero()
+    top, bottom, left, right = ys.min(), ys.max(), xs.min(), xs.max()
+    fill = lambda m, ax: (np.maximum.accumulate(m, ax) & np.flip(np.maximum.accumulate(np.flip(m, ax), ax), ax))
+    box = fill(box, 0) & fill(box, 1)
+    for ax in (0, 1):                                              # contour noir compris
+        box |= np.roll(box, 1, ax) | np.roll(box, -1, ax)
+    tilt = TILT.get((anim, i), 0)
+    cx = (left + right) / 2
+    cy = top + 14.5 if not tilt or tilt < 10 else (top + bottom) / 2
+    t = war_tower()
+    big = Image.new("RGBA", (96, 96), (0, 0, 0, 0))
+    big.paste(t, (48 - t.width // 2, 48 + 16 - t.height))          # centre de la caisse au milieu
+    if tilt:
+        big = big.resize((768, 768), 0).rotate(tilt, 0).resize((96, 96), 0)
+    new = np.zeros_like(a)
+    x0, y0 = round(cx) - 48, round(cy) - 48
+    for y, x in zip(*np.asarray(big)[..., 3].nonzero()):
+        if 4 <= y + y0 < a.shape[0] and 0 <= x + x0 < a.shape[1]:
+            new[y + y0, x + x0] = big.getpixel((int(x), int(y)))
+    free = box | (a[..., 3] == 0) | (np.arange(a.shape[1]) < (right - 4 if tilt >= 10 else right + 4))[None]
+    draw = (new[..., 3] > 0) & free                                # la tête et l'oreille passent devant
+    rest = box & ~draw
+    low = np.arange(a.shape[0])[:, None] > cy + 3
+    a[rest & ~low] = 0
+    a[rest & low & (a[..., 3] > 0)] = rgb("#241612")               # assise de la tour
+    a[draw] = new[draw]
+    return Image.fromarray(a)
 
 
 def sheet(name, anchor, anims):
     start = Image.open(RAW / (f"{name}_raw.png" if name.startswith("hoplite_") else f"{name}_start.png")).convert("RGBA")
     a = np.asarray(start)
     pal = np.unique(a[a[..., 3] >= 128][:, :3], axis=0).astype(int)
-    rows = {"idle": ([(Image.fromarray(snap(start, pal)), (0, 0))], 1, None)}
+    idle = Image.fromarray(snap(start, pal))
+    rows = {"idle": ([(tower(idle) if name == "elephant" else idle, (0, 0))], 1, None)}
     for anim, d in anims.items():
         if isinstance(d[0], tuple):
             ims, fps, hit = [(frame(name, anim, seq, i, pal), (0, 0)) for seq, ids in d[:-1] for i in ids], d[-1], None
@@ -263,6 +349,8 @@ def sheet(name, anchor, anims):
         meta[anim] = {"row": r, "frames": len(ims), "fps": fps}
         if hit is not None:
             meta[anim]["hit_frame"] = hit
+    if name.startswith("hoplite"):
+        out = Image.fromarray(glow(np.asarray(out)))
     out.save(OUT / (name + ".png"))
     return {"file": name + ".png", "frame_width": w, "frame_height": h, "anchor": [anchor[0] - x0, anchor[1] - y0], "animations": meta}
 
@@ -300,13 +388,22 @@ def loop_x(a, width):
 
 
 def backgrounds():
-    a = grade(Image.open(RAW / "cliff_raw.png"), EARTH, .04, .66)
+    a = grade(Image.open(RAW / "cliff_raw.png"), EARTH, .06, .86)
+    low = {rgb(c)[:3]: rgb(EARTH[max(k - 3, 1)])[:3] for k, c in enumerate(EARTH)}
+    top = a[:26]                                # le plateau du haut reste dans l'ombre
+    for c, d in low.items():
+        top[(a[:26] == c).all(-1)] = d
     Image.fromarray(loop_x(a, 480)[2:152]).save(OUT / "cliff.png")
-    im = Image.open(RAW / "edge_raw.png").convert("RGB")
+
+    im = Image.open(RAW / "edge_c.png").convert("RGB")
     r = np.asarray(im).astype(int)
+    y = np.arange(80)[:, None, None]
     warm = (r[..., 0] > r[..., 2] + 12)[..., None]
-    a = np.where(warm, grade(im, EARTH, .04, .72), grade(im, SEA, .02, .85))
-    Image.fromarray(loop_x(a.astype(np.uint8), 480)).save(OUT / "edge.png")
+    glint = warm & (y > 34)
+    rock = grade(im, ["#2a1d16", "#3a281c", "#4b3524", "#5d432d", "#6b4d32", "#7a5a3a"], .1, .56)
+    out = np.where(glint, rgb("#b08a56")[:3], np.where(warm | (y < 4), rock, grade(im, SEA, .06, .92)))
+    out[:6][(out[:6] != rgb("#7a5a3a")[:3]).any(-1)] = rgb("#7a5a3a")[:3]
+    Image.fromarray(loop_x(out.astype(np.uint8), 480)).save(OUT / "edge.png")
     ground()
     Image.open(RAW / "title_3.png").convert("RGB").crop((0, 1, 480, 271)).resize((960, 540), 0).save(OUT / "title.png")
 
@@ -336,20 +433,63 @@ def ground():
     Image.fromarray(out).save(OUT / "ground.png")
 
 
+def stakes():
+    """Une rangée de trois pieux (planche de support retirée), répétée en profondeur sur les 8 pas du terrain."""
+    a = np.asarray(load("stake2")).copy()
+    board = ("#d2863e #d28740 #7e5834 #7d5734 #6b4c2c #7d5732 #6d4d2e #7b5633 #6a4b2b #d28840 #d58942 #532a17 #79532e #542b17").split()
+    for c in board:
+        a[(a == rgb(c)).all(-1)] = 0
+    ink = (a[..., 3] > 0) & (a[..., :3].sum(-1) > 0)
+    near = np.zeros_like(ink)
+    for j in (-1, 0, 1):
+        for i in (-1, 0, 1):
+            near |= np.roll(np.roll(ink, j, 0), i, 1)
+    a[~near] = 0
+    for part in pieces(a[..., 3] > 0):
+        if len(part) < 60:
+            for y, x in part:
+                a[y, x] = 0
+    for old, new in (("#edf7fe", "#efe3bd"), ("#eef8ff", "#efe3bd"), ("#b1b9c6", "#d9cfa8"), ("#afb7c5", "#d9cfa8"), ("#abb2c0", "#d9cfa8"),
+                     ("#aeb5c3", "#d9cfa8"), ("#767f90", "#a58a5e"), ("#727c8d", "#a58a5e"), ("#ed6f25", "#a9703c"), ("#eb6f26", "#a9703c")):
+        a[(a == rgb(old)).all(-1)] = rgb(new)
+    for c in np.unique(a[a[..., 3] > 0][:, :3], axis=0):       # bois moins orange
+        h, s, v = colorsys.rgb_to_hsv(*(c / 255))
+        if s > .7:
+            a[(a[..., :3] == c).all(-1) & (a[..., 3] > 0), :3] = [round(q * 255) for q in colorsys.hsv_to_rgb(h + .012, s * .7, v * .98)]
+    row = Image.fromarray(a)
+    row = row.crop(row.getbbox())
+    out = Image.new("RGBA", (row.width + 4, 112), (0, 0, 0, 0))
+    n, step = 7, (112 - row.height) / 6
+    for k in range(n):
+        out.alpha_composite(row, ((0, 4, 1, 3, 0, 4, 2)[k], round(k * step)))
+    return out
+
+
+def oil():
+    a, b = np.asarray(load("oil_a")).copy(), np.asarray(load("oil_b"))
+    for part in pieces(a[..., 3] > 0)[1:]:
+        for y, x in part:
+            a[y, x] = 0
+    on = a[..., 3] > 0
+    a[on & (a[..., :3].max(-1) < 40) & (a[..., :3].sum(-1) > 0)] = rgb("#17151f")
+    a[on & (a[..., 0] > 90)] = rgb("#4a4e69")
+    shine = (b[..., 3] > 0) & (b[..., 0] > 150)
+    for dx, dy, keep in ((6, 6, slice(0, 60)), (-12, -10, slice(60, 120))):
+        m = np.zeros_like(shine)
+        m[keep] = shine[keep]
+        m = np.roll(np.roll(m, dy, 0), dx, 1)
+        a[m & on & (a[..., :3] == rgb("#17151f")[:3]).all(-1)] = rgb("#5a5f80")
+    return Image.fromarray(a)
+
+
 def props():
     res = {}
-    for name, raw, anchor in (("wall", "wall_a", .55), ("stakes", "stakes_d", .55), ("oil", "oil_a", .5), ("rock", "rock_a", .5)):
-        im = enemy(raw, (200, 200))
+    for name, im in (("wall", enemy("wall_a", (200, 200))), ("stakes", stakes()), ("oil", oil()), ("rock", load("rock_a"))):
         im = im.crop(im.getbbox())
-        if name == "oil":                       # goutte isolée retirée
-            a = np.asarray(im).copy()
-            for part in pieces(a[..., 3] > 0)[1:]:
-                for y, x in part:
-                    a[y, x] = 0
-            im = Image.fromarray(a)
-            im = im.crop(im.getbbox())
         im.save(OUT / (name + ".png"))
-        res[name] = {"file": name + ".png", "width": im.width, "height": im.height, "anchor": [im.width // 2, round(im.height * anchor)]}
+        # centre de l'emprise au sol : un peu sous le centre de l'image pour ce qui a une hauteur
+        res[name] = {"file": name + ".png", "width": im.width, "height": im.height,
+                     "anchor": [im.width // 2, im.height // 2 + {"wall": 5, "stakes": 8}.get(name, 0)]}
     return res
 
 

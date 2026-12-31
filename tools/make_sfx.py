@@ -1,4 +1,4 @@
-"""Synthétise bruitages et boucles de tambours dans assets/sfx/, sans aucun échantillon. Usage : python3 tools/make_sfx.py (numpy requis)."""
+"""Synthétise les bruitages et la boucle de fin de partie dans assets/sfx/ (les autres musiques sont dans assets/music/), sans aucun échantillon. Usage : python3 tools/make_sfx.py (numpy requis)."""
 import wave
 from pathlib import Path
 import numpy as np
@@ -272,14 +272,6 @@ def beds(*fs):
 
 D2, A2, D3, E3, F3, G3, A3, BB3, C4, D4 = 73.4, 110, 146.8, 164.8, 174.6, 196, 220, 233.1, 261.6, 293.7
 soft = lambda f: lyre(f, 1.6)
-loop("camp", 66, 6, [(drum, "x............... ........o.......", .8), (rim, "........o....... ............o.o.", .25)],
-     beds(drone([D2, A2], .34), melody([(0, D3), (1.5, A3), (3, G3), (4, F3), (6, E3), (8, D3), (9.5, F3), (11, A3), (12, D4), (14, C4), (16, BB3), (17.5, A3), (19, G3), (20, A3), (22, E3)], 66, 6, .30, soft)), .55)
-loop("battle", 104, 8, [(drum, "X..x..x.X..x..x. X..x..x.X.x.X.x. X..x..x.X..x..x. X.x.X.x.X.XxX.xx", 1.0), (lambda: tom(150), "..o...o...o.x..o ..o..xo...o.x.xx", .5),
-                        (rim, "o.o.x.o.o.o.x.oo", .20), (clash, "........X....... ........X.....x.", .16)],
-     beds(drone([D2], .20, 4), melody([(0, D2 * 2), (6, F3), (8, D3), (14, E3), (16, D3), (22, G3), (24, F3), (28, E3), (30, D3)], 104, 8, .22, lambda f: horn(f / 2, .55))), .62, 1.5)
-loop("boss", 122, 8, [(lambda: drum(.85), "X..X..X.X..X.xX. X..X..X.X.xXX.XX", 1.0), (lambda: tom(125), "..xo..xo..xo.x.x ..xo..xo.xxoxxxx", .55), (lambda: tom(200, .2), "............x.xx", .4),
-                      (rim, "x.oox.oox.oox.oo", .20), (clash, "X.......X....... X.......X...x.x.", .20)],
-     beds(drone([D2, 77.8], .26, 8), melody([(0, D3), (3, 155.6), (4, D3), (8, F3), (11, E3), (12, 155.6), (16, D3), (19, 155.6), (20, G3), (24, 207.7), (27, G3), (28, 155.6)], 122, 8, .30, lambda f: horn(f / 2, .8) + horn(f, .8) * .4)), .68, 1.7)
 loop("over", 54, 4, [(drum, "x............... ................", .7)],
      beds(drone([D2, A2, F3 / 2], .40), melody([(0, D3), (2, F3), (4, E3), (6, D3), (8, BB3 / 2 * 1.0), (10, D3), (12, A2)], 54, 4, .30, soft)), .5)
 print(len(list(OUT.glob("*.wav"))), "sons,", sum(f.stat().st_size for f in OUT.glob("*.wav")) // 1024, "Ko")

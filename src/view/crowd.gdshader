@@ -10,7 +10,7 @@ uniform vec4 frames[SHEETS]; // origine x, y, largeur, hauteur d'une image, en p
 uniform vec4 info[SHEETS];   // ancre x, y, largeur de l'ombre (pixels source), 1 si spartiate
 uniform vec2 atlas_size;
 uniform vec4 king_outline : source_color = vec4(1.0, 0.86, 0.42, 1.0);
-uniform vec4 ally_glow = vec4(0.0); // cri, rage, égide : lueur commune
+uniform vec4 ally_glow = vec4(0.0); // cri, rage, égide : liseré lumineux commun, force dans a
 uniform bool shadows = false;       // même lot, dessiné en ombres portées
 uniform float newest = -1.0;        // corps au sol : dernière case écrite (< 0 : lot ordinaire)
 uniform float slots = 1.0;
@@ -75,17 +75,24 @@ void fragment() {
 		float mode = v_mode.x;
 		float alpha = v_mode.z;
 		if (c.a < 0.5) {
-			if (mode != 1.0) {
+			if (mode == 0.0 && v_mode.w > 0.5 && ally_glow.a > 0.02 && newest < 0.0) {
+				if (solid(p + vec2(1, 0)) + solid(p - vec2(1, 0)) + solid(p + vec2(0, 1)) + solid(p - vec2(0, 1)) < 0.5) {
+					discard;
+				}
+				c = vec4(ally_glow.rgb, 1.0);
+				alpha *= ally_glow.a;
+			} else if (mode == 1.0) {
+				// Le roi porte un second liseré, doré.
+				float near_px = solid(p + vec2(1, 0)) + solid(p - vec2(1, 0)) + solid(p + vec2(0, 1)) + solid(p - vec2(0, 1));
+				float far_px = solid(p + vec2(2, 0)) + solid(p - vec2(2, 0)) + solid(p + vec2(0, 2)) + solid(p - vec2(0, 2))
+						+ solid(p + vec2(1, 1)) + solid(p - vec2(1, 1)) + solid(p + vec2(1, -1)) + solid(p + vec2(-1, 1));
+				if (near_px + far_px < 0.5) {
+					discard;
+				}
+				c = vec4(near_px > 0.5 ? king_outline.rgb : vec3(0.45, 0.24, 0.06), 1.0);
+			} else {
 				discard;
 			}
-			// Le roi porte un second liseré, doré.
-			float near_px = solid(p + vec2(1, 0)) + solid(p - vec2(1, 0)) + solid(p + vec2(0, 1)) + solid(p - vec2(0, 1));
-			float far_px = solid(p + vec2(2, 0)) + solid(p - vec2(2, 0)) + solid(p + vec2(0, 2)) + solid(p - vec2(0, 2))
-					+ solid(p + vec2(1, 1)) + solid(p - vec2(1, 1)) + solid(p + vec2(1, -1)) + solid(p + vec2(-1, 1));
-			if (near_px + far_px < 0.5) {
-				discard;
-			}
-			c = vec4(near_px > 0.5 ? king_outline.rgb : vec3(0.45, 0.24, 0.06), 1.0);
 		} else if (mode == 3.0) {
 			// Construction : v = vie restante. Le tas s'affaisse par blocs et noircit.
 			float v = v_mode.y;
@@ -108,7 +115,7 @@ void fragment() {
 		}
 		c.rgb = mix(c.rgb, v_tint.rgb, v_tint.a);
 		if (v_mode.w > 0.5 && newest < 0.0) {
-			c.rgb += ally_glow.rgb * ally_glow.a * (0.35 + 0.65 * c.r);
+			c.rgb += ally_glow.rgb * ally_glow.a * 0.10;
 		}
 		COLOR = vec4(c.rgb, min(alpha, 1.0));
 	}

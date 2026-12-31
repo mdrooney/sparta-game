@@ -19,7 +19,7 @@ func _initialize() -> void:
 	world = WorldView.new()
 	root.add_child(world)
 	var wanted := args.slice(1)
-	for shot: String in ["vague1", "phalange", "melee", "tortue", "assaut", "roi", "ruee", "parade", "cri", "bestiaire", "murs", "zones", "elephant", "cyclope", "roidieu", "camp", "perf"]:
+	for shot: String in ["vague1", "phalange", "melee", "tortue", "assaut", "roi", "ruee", "parade", "cri", "lueurs", "bestiaire", "murs", "zones", "elephant", "cyclope", "roidieu", "camp", "perf"]:
 		if wanted.is_empty() or wanted.has(shot):
 			print("— ", shot)
 			seed(3)
@@ -163,6 +163,17 @@ func _shot_cri() -> void:
 	await _save("cri")
 
 
+## Les liserés de Rage d'Arès et de l'Égide.
+func _shot_lueurs() -> void:
+	_new(6)
+	_play(6.0)
+	for kind: String in ["rage", "aegis"]:
+		c.sim.rage_time = 5.0 if kind == "rage" else 0.0
+		c.sim.aegis_time = 5.0 if kind == "aegis" else 0.0
+		_play(0.6)
+		await _save("lueur_" + kind)
+
+
 func _shot_bestiaire() -> void:
 	_new(9)
 	c.sim.spawn_queue.clear()
@@ -211,9 +222,10 @@ func _boss(id: String, name: String) -> void:
 	c.sim.spawn_queue.clear()
 	_fill({"levy": 60, "mask": 20}, 33.0, 46.0)
 	var b := c.sim.spawn(c.sim.enemy_ids.find(id), 36.0, 12.0)
-	_play(1.0)
+	var calm := func(i: BattleInput) -> void: i.javelins = false
+	_play(1.0, calm)
 	for _k in 200:
-		_play(DT)
+		_play(DT, calm)
 		if c.sim.wind[b] > 0.0 and c.sim.wind[b] < 0.5:
 			break
 	await _save(name + "_annonce")
@@ -223,6 +235,13 @@ func _boss(id: String, name: String) -> void:
 			break
 	_play(0.13)
 	await _save(name + "_coup")
+	c.sim.hp[b] = 1.0
+	c.sim.events.clear()
+	c.sim.hurt(b, 9999.0, 1.0, 0.0, c.sim.king)
+	world.on_events(c.sim.events)
+	world.render(1.0, DT)
+	_play(1.6)
+	await _save(name + "_abattu")
 
 
 func _shot_elephant() -> void:

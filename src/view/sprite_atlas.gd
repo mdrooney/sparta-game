@@ -46,6 +46,8 @@ func _init() -> void:
 		for a: String in ["idle", "walk", "attack"]:
 			var d: Dictionary = c.animations.get(a, c.animations.idle)
 			anims[a] = {"row": int(d.row), "frames": maxi(int(d.frames), 1), "fps": float(d.get("fps", 10)), "hit_frame": int(d.get("hit_frame", int(d.frames) / 2))}
+		if c.animations.has("death"): # facultative : sinon BodiesView bascule l'image de repos
+			anims.death = {"row": int(c.animations.death.row), "frames": maxi(int(c.animations.death.frames), 1), "fps": float(c.animations.death.get("fps", 10))}
 		animations[-1] = anims
 	for name: String in manifest.props:
 		var p: Dictionary = manifest.props[name]

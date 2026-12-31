@@ -1,0 +1,20 @@
+{
+ "camp": {
+  "file": "music/camp.ogg",
+  "duration": 120.729,
+  "loop_start": 47.299,
+  "loop_end": 120.7286
+ },
+ "battle": {
+  "file": "music/battle.ogg",
+  "duration": 129.515,
+  "loop_start": 52.2681,
+  "loop_end": 129.515
+ },
+ "boss": {
+  "file": "music/boss.ogg",
+  "duration": 137.331,
+  "loop_start": 52.1752,
+  "loop_end": 137.3311
+ }
+}

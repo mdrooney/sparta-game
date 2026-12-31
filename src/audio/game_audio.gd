@@ -1,11 +1,12 @@
-## Bruitages et tambours. Lit les événements de la simulation ; nombre de voix limité, volume selon la distance au roi.
+## Bruitages et musiques. Lit les événements de la simulation ; nombre de voix limité, volume selon la distance au roi.
 class_name GameAudio
 extends Node
 
 const VOICES := 20
-const FADE := 1.6
+const FADE := 1.5
 const Ev := BattleSim.Ev
-const MUSIC_DB := {"camp": -7.0, "battle": -8.0, "boss": -7.0, "over": -7.0}
+## Musiques ramenées vers -26 à -28 LUFS avant le réglage du joueur : les bruitages passent devant.
+const MUSIC_DB := {"camp": -7.0, "battle": -10.5, "boss": -10.0, "over": -7.0}
 const MOODS := {"title": "camp", "camp": "camp", "battle": "battle", "boss": "boss", "over": "over"}
 ## nom : [volume dB, intervalle minimal s, variation de hauteur, priorité]
 const SOUNDS := {
@@ -29,12 +30,12 @@ var _last := {}
 var _voices: Array[AudioStreamPlayer] = []
 var _rank: Array[int] = []
 var _music := {}
+var _gain := {}
 var _mood := ""
 var _music_volume := 0.7
 var _sfx_volume := 0.8
 var _sfx_bus := &"Sfx"
 var _music_bus := &"Music"
-var _arrows_seen := 0
 
 
 func _ready() -> void:
@@ -55,25 +56,41 @@ func _ready() -> void:
 		add_child(p)
 		_voices.append(p)
 		_rank.append(0)
+	var tracks: Dictionary = SpriteAtlas.shared().manifest.get("music", {})
 	for name: String in MUSIC_DB:
-		var path := "res://assets/sfx/music_%s.wav" % name
-		if not ResourceLoader.exists(path):
+		var stream := _track(tracks.get(name, {}), name)
+		if stream == null:
 			continue
-		var stream: AudioStreamWAV = load(path)
-		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		stream.loop_begin = 0
-		stream.loop_end = int(round(stream.get_length() * stream.mix_rate))
 		var p := AudioStreamPlayer.new()
 		p.stream = stream
 		p.bus = _music_bus
 		p.volume_db = -60.0
 		add_child(p)
 		_music[name] = p
+		_gain[name] = 0.0
 	set_volumes(_music_volume, _sfx_volume)
 	if _mood != "":
 		var m := _mood
 		_mood = ""
 		set_mood(m)
+
+
+## Ogg du manifest (introduction, puis reprise à loop_offset) ou boucle de synthèse de assets/sfx/.
+static func _track(entry: Dictionary, name: String) -> AudioStream:
+	var path := "res://assets/" + str(entry.get("file", ""))
+	if not entry.is_empty() and ResourceLoader.exists(path):
+		var ogg: AudioStreamOggVorbis = load(path)
+		ogg.loop = true
+		ogg.loop_offset = entry.loop_offset
+		return ogg
+	path = "res://assets/sfx/music_%s.wav" % name
+	if not ResourceLoader.exists(path):
+		return null
+	var wav: AudioStreamWAV = load(path)
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = 0
+	wav.loop_end = int(round(wav.get_length() * wav.mix_rate))
+	return wav
 
 
 static func _bus(name: StringName) -> void:
@@ -98,7 +115,11 @@ func set_mood(mood: String) -> void:
 		return
 	_mood = mood
 	var p: AudioStreamPlayer = _music.get(MOODS.get(mood, ""))
-	if p != null and not p.playing:
+	if p == null:
+		return
+	if p.stream_paused:
+		p.stream_paused = false
+	elif not p.playing:
 		p.play()
 
 
@@ -106,13 +127,18 @@ func _process(dt: float) -> void:
 	var on: String = MOODS.get(_mood, "")
 	for name: String in _music:
 		var p: AudioStreamPlayer = _music[name]
-		if not p.playing:
+		if not p.playing or p.stream_paused:
 			continue
-		var goal: float = MUSIC_DB[name] if name == on else -60.0
-		# Montée rapide, descente plus douce : jamais de trou entre deux ambiances.
-		p.volume_db = move_toward(p.volume_db, goal, dt * (90.0 if goal > p.volume_db else 45.0) / FADE)
-		if p.volume_db <= -59.0 and name != on:
-			p.stop()
+		# Fondu croisé à puissance constante : ni trou ni bosse entre deux ambiances.
+		var g := move_toward(_gain[name], 1.0 if name == on else 0.0, dt / FADE)
+		_gain[name] = g
+		p.volume_db = MUSIC_DB[name] + linear_to_db(maxf(sin(g * PI * 0.5), 0.001))
+		if g <= 0.0:
+			# Camp et bataille reviennent sans cesse : ils reprennent où ils en étaient.
+			if name == "camp" or name == "battle":
+				p.stream_paused = true
+			else:
+				p.stop()
 
 
 func play(name: String) -> void:
@@ -159,6 +185,8 @@ func _far(sim: BattleSim, ax: float) -> float:
 func on_events(events: Array, sim: BattleSim) -> void:
 	# Un seul son par genre et par pas, au plus proche du roi : la mêlée reste lisible.
 	var near := {}
+	var arrows := 0
+	var arrows_x := INF
 	for e: Array in events:
 		match e[0]:
 			Ev.HIT:
@@ -227,12 +255,19 @@ func on_events(events: Array, sim: BattleSim) -> void:
 				_note(near, "drop", _far(sim, e[1]) * 0.4)
 			Ev.PICKUP:
 				_note(near, "pickup", 0.0)
+			Ev.SHOOT:
+				match e[1]:
+					BattleSim.SHOT_ARROW:
+						arrows += 1
+						if absf(e[3] - sim.x[sim.king]) < absf(arrows_x - sim.x[sim.king]):
+							arrows_x = e[3]
+					BattleSim.SHOT_POT:
+						_note(near, "swing", _far(sim, e[3]) * 0.5 - 2.0)
 			Ev.LEAP:
 				_note(near, "leap", _far(sim, sim.x[e[1]]))
-	# Décochage : la simulation n'émet pas d'événement, on compte les traits en vol.
-	if sim.shot_n >= _arrows_seen + 2 and not near.has("volley"):
-		_note(near, "arrows", -2.0)
-	_arrows_seen = sim.shot_n
+	if arrows > 0:
+		# Un archer seul s'entend à peine, une salve siffle.
+		_note(near, "arrows", _far(sim, arrows_x) * 0.4 - 8.0 / arrows)
 	for name: String in near:
 		_play(name, near[name])
 

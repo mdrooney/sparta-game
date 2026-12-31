@@ -6,6 +6,7 @@ extends Node2D
 const MAX_BODIES := 420
 const MAX_STAINS := 420
 const MAX_FLYING := 96
+const BIG := 90.0
 const EARTH := Color("#2c1c14")
 ## Bêtes à quatre pattes : elles s'affaissent au lieu de basculer.
 const LOW_TILT: Array[String] = ["hound", "elephant"]
@@ -24,6 +25,7 @@ var _fly_face := PackedFloat32Array()
 var _fly_var := PackedFloat32Array()
 var _fly_ally := PackedByteArray()
 var _fly_keep := PackedByteArray()    ## 0 : disparaît à l'arrivée (corps porté au mur)
+var _fly_end := PackedFloat32Array()  ## fin du geste de chute, au plus tôt à la fin du vol
 var _fly_next := 0
 
 var _body_x := PackedFloat32Array()
@@ -41,7 +43,7 @@ func setup(atlas_: SpriteAtlas, info: PackedVector4Array) -> void:
 	atlas = atlas_
 	for name in LOW_TILT:
 		_low[atlas.index.get(name, -1)] = true
-	for a: PackedFloat32Array in [fly_x, fly_y, fly_t, _fly_vx, _fly_vy, _fly_dur, _fly_hop, _fly_dir, _fly_face, _fly_var]:
+	for a: PackedFloat32Array in [fly_x, fly_y, fly_t, _fly_vx, _fly_vy, _fly_dur, _fly_end, _fly_hop, _fly_dir, _fly_face, _fly_var]:
 		a.resize(MAX_FLYING)
 	_fly_sheet.resize(MAX_FLYING)
 	_fly_ally.resize(MAX_FLYING)
@@ -77,6 +79,8 @@ func fall(at: Vector2, sheet: int, dir: float, face: float, variation: float, al
 	_fly_dur[i] = _rng.randf_range(0.30, 0.46) + force * 0.14
 	_fly_hop[i] = _rng.randf_range(8.0, 20.0) + force * 46.0
 	_fly_keep[i] = 1
+	var a := atlas.animations[sheet]
+	_fly_end[i] = maxf(_fly_dur[i], a.death.frames / a.death.fps) if a.has("death") else _fly_dur[i]
 
 
 func _launch(at: Vector2, sheet: int, dir: float, face: float, variation: float, ally: bool) -> int:
@@ -100,9 +104,10 @@ func advance(dt: float) -> void:
 		if fly_t[i] < 0.0:
 			continue
 		fly_t[i] += dt
-		fly_x[i] += _fly_vx[i] * dt
-		fly_y[i] = clampf(fly_y[i] + _fly_vy[i] * dt, 0.3, 23.8)
-		if fly_t[i] >= _fly_dur[i]:
+		if fly_t[i] < _fly_dur[i] + dt:
+			fly_x[i] += _fly_vx[i] * dt
+			fly_y[i] = clampf(fly_y[i] + _fly_vy[i] * dt, 0.3, 23.8)
+		if fly_t[i] >= _fly_end[i]:
 			if _fly_keep[i]:
 				_land(i)
 			fly_t[i] = -1.0
@@ -112,9 +117,16 @@ func advance(dt: float) -> void:
 func draw_flying(i: int, batch: SpriteBatch, cam_x: float) -> void:
 	var k := clampf(fly_t[i] / _fly_dur[i], 0.0, 1.0)
 	var sheet := _fly_sheet[i]
-	var low := _low.has(sheet)
 	var hop := sin(k * PI) * _fly_hop[i]
 	var white := maxf(0.0, 0.5 - k * 2.5)
+	var a := atlas.animations[sheet]
+	if a.has("death"):
+		# Le geste dessiné se joue une fois ; un corps traîné garde la dernière image.
+		var column: int = mini(int(fly_t[i] * a.death.fps), a.death.frames - 1) if _fly_keep[i] else a.death.frames - 1
+		batch.put(sheet, SpriteBatch.OVERLAY, column + _fly_var[i], a.death.row, fly_x[i] * 40.0 - cam_x, 300.0 + fly_y[i] * 26.0 - hop,
+				_fly_face[i], 1.0, Color(1.0, 0.9, 0.75, white))
+		return
+	var low := _low.has(sheet)
 	var h := atlas.frames[sheet].w * 0.36
 	var pivot := Vector2(atlas.anchors[sheet].x, atlas.anchors[sheet].y - h)
 	var up := lerpf(h, 5.0 if not low else h * 0.6, k) * atlas.scale
@@ -130,15 +142,24 @@ func _land(i: int) -> void:
 	_body_y[n] = fly_y[i]
 	var sheet := _fly_sheet[i]
 	_body_sheet[n] = sheet
+	var a := atlas.animations[sheet]
+	if a.has("death"):
+		_put_body(n, sheet, a.death.frames - 1 + _fly_var[i], a.death.row, _fly_ally[i],
+				SpriteBatch.rotated(atlas.frames[sheet], atlas.scale, roundf(fly_x[i] * 40.0), roundf(300.0 + fly_y[i] * 26.0), _fly_face[i], 1.0, 0.0, atlas.anchors[sheet]))
+		return
 	var low := _low.has(sheet)
 	var h := atlas.frames[sheet].w * 0.36
 	var pivot := Vector2(atlas.anchors[sheet].x, atlas.anchors[sheet].y - h)
 	var angle := _fly_dir[i] * (0.22 if low else PI * 0.5 + _rng.randf_range(-0.35, 0.35))
 	var t := SpriteBatch.rotated(atlas.frames[sheet], atlas.scale, fly_x[i] * 40.0, 300.0 + fly_y[i] * 26.0 - (h * 0.6 if low else 5.0) * atlas.scale,
 			_fly_face[i], 0.62 if low else 0.85, angle, pivot)
+	_put_body(n, sheet, _fly_var[i], 0.0, _fly_ally[i], t)
+
+
+func _put_body(n: int, sheet: int, column: float, row: float, ally: int, t: Transform2D) -> void:
 	_bodies.multimesh.set_instance_transform_2d(n, t)
-	_bodies.multimesh.set_instance_color(n, Color(EARTH, 0.30 if _fly_ally[i] else 0.46))
-	_bodies.multimesh.set_instance_custom_data(n, Color(sheet + SpriteBatch.MODE * SpriteBatch.OVERLAY, _fly_var[i], 0.0, 1.0))
+	_bodies.multimesh.set_instance_color(n, Color(EARTH, 0.20 if ally else 0.32))
+	_bodies.multimesh.set_instance_custom_data(n, Color(sheet + SpriteBatch.MODE * SpriteBatch.OVERLAY, column, row, 1.0))
 	_bodies.mat.set_shader_parameter("newest", float(n))
 
 
@@ -146,10 +167,10 @@ func _land(i: int) -> void:
 func stain(column: int, at: Vector2, alpha := 1.0, lift := 0.0) -> void:
 	var n := _stain_next
 	_stain_next = (_stain_next + 1) % MAX_STAINS
-	var side := -1.0 if _rng.randf() < 0.5 and column >= 9 else 1.0
+	var side := -1.0 if _rng.randf() < 0.5 else 1.0
 	var o := Vector2(at.x * 40.0, 300.0 + at.y * 26.0)
 	_stains.multimesh.set_instance_transform_2d(n, SpriteBatch.rotated(atlas.frames[atlas.fx], atlas.scale, roundf(o.x), roundf(o.y), side, 1.0,
-			_rng.randf_range(-0.35, 0.35) if column < 9 else 0.0, atlas.anchors[atlas.fx] + Vector2(0, lift * 0.5)))
+			0.0, atlas.anchors[atlas.fx] + Vector2(0, lift * 0.5)))
 	_stains.multimesh.set_instance_color(n, Color(0, 0, 0, 0))
 	_stains.multimesh.set_instance_custom_data(n, Color(atlas.fx + SpriteBatch.MODE * SpriteBatch.OVERLAY, column, 0.0, alpha))
 	_stains.mat.set_shader_parameter("newest", float(n))
@@ -162,6 +183,8 @@ func gather(at: Vector2, amount: int, radius: float, seconds: float) -> void:
 			return
 		if _body_sheet[n] < 0 or absf(_body_x[n] - at.x) > radius or absf(_body_y[n] - at.y) > radius:
 			continue
+		if atlas.frames[_body_sheet[n]].w > BIG:
+			continue # un éléphant ne se traîne pas
 		amount -= 1
 		_bodies.multimesh.set_instance_custom_data(n, Color(0, 0, 0, 0))
 		var from := Vector2(_body_x[n], _body_y[n])
@@ -170,6 +193,7 @@ func gather(at: Vector2, amount: int, radius: float, seconds: float) -> void:
 		var to := at + Vector2(_rng.randf_range(-0.4, 0.4), _rng.randf_range(-3.6, 3.6))
 		var dur := seconds * _rng.randf_range(0.25, 0.95)
 		_fly_dur[i] = dur
+		_fly_end[i] = dur
 		_fly_vx[i] = (to.x - from.x) / dur
 		_fly_vy[i] = (to.y - from.y) / dur
 		_fly_hop[i] = _rng.randf_range(20.0, 60.0)

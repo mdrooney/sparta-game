@@ -102,10 +102,10 @@ func _build() -> void:
 	var info := PackedVector4Array()
 	for name: String in _atlas.index:
 		var k: int = _atlas.index[name]
-		var ally := name == "hoplite" or name == "king"
+		var ally := name.begins_with("hoplite") or name == "king"
 		var width := 0.0
 		if ally:
-			width = 24.0 if name == "hoplite" else 30.0
+			width = 30.0 if name == "king" else 24.0
 		elif _data.bal.enemies.has(name):
 			width = float(_data.bal.enemies[name].radius) * 52.0 + (12.0 if name == "hound" else 0.0)
 		info.append(Vector4(_atlas.anchors[k].x, _atlas.anchors[k].y, width, 1.0 if ally else 0.0))
@@ -292,7 +292,7 @@ func _on_death(e: Array) -> void:
 	var boss: bool = type >= 0 and _sim.enemy_defs[type].get("ai", "") == "boss"
 	var heavy: bool = type >= 0 and float(_sim.enemy_defs[type].radius) >= 0.8
 	var force := 0.25 + (0.5 if _sim.warcry_time > 0.0 and type >= 0 else 0.0) + (0.35 if _crowd._king_hit[i] == _sim.tick else 0.0)
-	_bodies.fall(at, _crowd.sheet_of(type, was_king), e[5], _sim.face[i], _crowd.variation(i), type < 0, 0.1 if heavy else force)
+	_bodies.fall(at, _crowd.sheet_of(i, type, was_king), e[5], _sim.face[i], _crowd.variation(i), type < 0, 0.1 if heavy else force)
 	_bodies.stain(9 + _rng.randi() % 3, at + Vector2(_rng.randf_range(-0.3, 0.3), 0.1), 0.62)
 	_particles.burst(_flat(at, 30.0), 4 if not heavy else 14, INK, 170.0, 0.0 if e[5] >= 0.0 else PI, 1.1, 0.42, 620.0, 6.0)
 	if was_king:
@@ -725,15 +725,15 @@ func _lights(dt: float) -> void:
 	_flash = maxf(_flash - dt * 0.7, 0.0)
 	_white.color.a = _flash
 	_white.visible = _flash > 0.0
-	# Lueur commune : cri (braise), rage (rouge or), égide (bleu pâle).
+	# Liseré lumineux commun : cri (or), rage (rouge vif), égide (bleu pâle). Les couleurs des hommes ne bougent presque pas.
 	var want := Color(0, 0, 0, 0)
 	var pulse := 0.85 if reduced_flash else 0.8 + 0.2 * sin(_clock * 5.0)
 	if _sim.aegis_time > 0.0:
-		want = Color(0.30, 0.42, 0.70, pulse)
+		want = Color(0.50, 0.72, 1.0, pulse)
 	elif _sim.rage_time > 0.0:
-		want = Color(0.46, 0.18, 0.05, pulse)
+		want = Color(1.0, 0.16, 0.10, pulse * 0.6)
 	elif _sim.warcry_time > 0.0:
-		want = Color(0.34, 0.18, 0.05, pulse)
+		want = Color(1.0, 0.70, 0.28, pulse)
 	_glow = _glow.lerp(want, minf(dt * 8.0, 1.0))
 	_crowd.men.mat.set_shader_parameter("ally_glow", _glow)
 	var low := 0.0

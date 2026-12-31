@@ -29,6 +29,8 @@ def ramp(dark, base, light):
 
 RED = ramp("#5e1216", "#9c2420", "#cf4530")
 CAPE = ramp("#4a0e14", "#8f1d1d", "#b8322a")
+SHIELD_RED = ramp("#621610", "#9b271e", "#cf362b")
+SHIELD_RIM = ramp("#7c5524", "#bb8129", "#fad280")
 BRONZE = ramp("#6b4420", "#b07f38", "#e6c27a")
 GREAVE = ramp("#4a2e18", "#8a6230", "#c49a54")
 GOLD = ramp("#8a5a20", "#d9a647", "#ffe9a0")
@@ -1171,18 +1173,19 @@ def fx_sheet():
             c.part(ell(24, 24, 15, 7), [(16, 9, 8)] * 3, flat=True)
             line = False
         elif name == "shield_up":  # bouclier au-dessus de la tête, vu presque à plat
-            c.part(ell(24, 25, 12.5, 7.6), ramp("#5a3818", "#8a6228", "#a87c3a"))
-            c.part(ell(24, 23.4, 12.5, 7.4), BRONZE)
-            c.part(ell(24, 23.4, 8.6, 4.8), RED)
-            c.part(many(limb((24, 20), (20.4, 26), .8), limb((24, 20), (27.6, 26), .8)), GOLD, line=.8)
+            # Mêmes couleurs que le bouclier rouge de hoplite_b : liseré de bronze poli, disque carmin, losange.
+            c.part(ell(24, 25.4, 12, 7.6), ramp("#5a3818", "#8a5f28", "#ab792d"))
+            c.part(ell(24, 23.4, 12, 7.4), SHIELD_RIM)
+            c.part(ell(24, 23.4, 9.2, 5.2), SHIELD_RED)
+            c.part(poly((24, 19.8), (27, 23.4), (24, 27), (21, 23.4)), SHIELD_RIM, line=.8)
             for x in (15, 16, 17):
-                c.dot(x, 19.6 - (x - 15) * .6, (255, 246, 205))
+                c.dot(x, 19.6 - (x - 15) * .6, (255, 236, 176))
         elif name == "shield_front":
-            c.part(ell(24, 24, 7.6, 10), BRONZE)
-            c.part(ell(24.4, 24, 5.4, 7.4), RED)
-            c.part(many(limb((24.4, 19.4), (21.6, 28.4), .75), limb((24.4, 19.4), (27, 28.4), .75)), GOLD, line=.8)
-            c.dot(19, 18, (255, 246, 205))
-            c.dot(20, 17, (255, 246, 205))
+            c.part(ell(24, 24, 8.6, 10), SHIELD_RIM)
+            c.part(ell(24.4, 24, 6.2, 7.4), SHIELD_RED)
+            c.part(poly((24.4, 19.6), (26.8, 24), (24.4, 28.4), (22, 24)), SHIELD_RIM, line=.8)
+            c.dot(18, 18, (255, 236, 176))
+            c.dot(19, 17, (255, 236, 176))
         elif name == "spear_low":
             c.part(limb((3, 21), (39, 25.4), .75), WOOD)
             c.part(poly((38, 23.2), (46, 26.4), (38, 27.4)), SILVER)
@@ -1195,7 +1198,11 @@ def fx_sheet():
         elif name in ("stuck_arrow", "stuck_javelin"):
             n = 11 if name == "stuck_arrow" else 20
             q = polar((24, 40), -62 if name == "stuck_arrow" else -112, n)
-            c.part(limb((24, 40), q, .5 if name == "stuck_arrow" else .75), BONE if name == "stuck_arrow" else WOOD)
+            for y in range(int(q[1]), 41):     # fût d'épaisseur constante : pas d'effet de corde
+                x = round(24 + (q[0] - 24) * (40 - y) / (40 - q[1]))
+                c.dot(x, y, hexc("#d9cfa8" if name == "stuck_arrow" else "#a9703c"))
+                if name == "stuck_javelin":
+                    c.dot(x + 1, y, hexc("#6e4522"))
             if name == "stuck_arrow":
                 c.part(limb(q, polar(q, -62, 2.6), 1.3), VERDI)
         elif name == "star":
