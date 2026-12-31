@@ -1,0 +1,428 @@
+{
+ "display_scale": 2,
+ "source": "placeholder",
+ "characters": {
+  "hoplite": {
+   "file": "hoplite.png",
+   "frame_width": 72,
+   "frame_height": 52,
+   "anchor": [
+    26,
+    47
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 6,
+     "fps": 11
+    },
+    "attack": {
+     "row": 2,
+     "frames": 6,
+     "fps": 14,
+     "hit_frame": 3
+    }
+   }
+  },
+  "king": {
+   "file": "king.png",
+   "frame_width": 80,
+   "frame_height": 60,
+   "anchor": [
+    28,
+    54
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 6,
+     "fps": 11
+    },
+    "attack": {
+     "row": 2,
+     "frames": 6,
+     "fps": 14,
+     "hit_frame": 3
+    }
+   }
+  },
+  "levy": {
+   "file": "levy.png",
+   "frame_width": 64,
+   "frame_height": 48,
+   "anchor": [
+    26,
+    43
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 6,
+     "fps": 11
+    },
+    "attack": {
+     "row": 2,
+     "frames": 6,
+     "fps": 14,
+     "hit_frame": 3
+    }
+   }
+  },
+  "archer": {
+   "file": "archer.png",
+   "frame_width": 64,
+   "frame_height": 48,
+   "anchor": [
+    26,
+    43
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 6,
+     "fps": 11
+    },
+    "attack": {
+     "row": 2,
+     "frames": 6,
+     "fps": 14,
+     "hit_frame": 3
+    }
+   }
+  },
+  "hound": {
+   "file": "hound.png",
+   "frame_width": 60,
+   "frame_height": 38,
+   "anchor": [
+    27,
+    33
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 6,
+     "fps": 14
+    },
+    "attack": {
+     "row": 2,
+     "frames": 6,
+     "fps": 14,
+     "hit_frame": 3
+    }
+   }
+  },
+  "mask": {
+   "file": "mask.png",
+   "frame_width": 68,
+   "frame_height": 52,
+   "anchor": [
+    28,
+    47
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 6,
+     "fps": 11
+    },
+    "attack": {
+     "row": 2,
+     "frames": 6,
+     "fps": 14,
+     "hit_frame": 3
+    }
+   }
+  },
+  "alchemist": {
+   "file": "alchemist.png",
+   "frame_width": 60,
+   "frame_height": 50,
+   "anchor": [
+    26,
+    45
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 6,
+     "fps": 11
+    },
+    "attack": {
+     "row": 2,
+     "frames": 6,
+     "fps": 14,
+     "hit_frame": 3
+    }
+   }
+  },
+  "brute": {
+   "file": "brute.png",
+   "frame_width": 120,
+   "frame_height": 84,
+   "anchor": [
+    46,
+    77
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 6,
+     "fps": 8
+    },
+    "attack": {
+     "row": 2,
+     "frames": 6,
+     "fps": 14,
+     "hit_frame": 3
+    }
+   }
+  },
+  "minotaur": {
+   "file": "minotaur.png",
+   "frame_width": 124,
+   "frame_height": 88,
+   "anchor": [
+    48,
+    81
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 6,
+     "fps": 8
+    },
+    "attack": {
+     "row": 2,
+     "frames": 6,
+     "fps": 14,
+     "hit_frame": 3
+    }
+   }
+  },
+  "elephant": {
+   "file": "elephant.png",
+   "frame_width": 210,
+   "frame_height": 142,
+   "anchor": [
+    88,
+    133
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 6,
+     "fps": 8
+    },
+    "attack": {
+     "row": 2,
+     "frames": 6,
+     "fps": 14,
+     "hit_frame": 3
+    }
+   }
+  },
+  "cyclops": {
+   "file": "cyclops.png",
+   "frame_width": 200,
+   "frame_height": 140,
+   "anchor": [
+    80,
+    131
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 6,
+     "fps": 8
+    },
+    "attack": {
+     "row": 2,
+     "frames": 6,
+     "fps": 14,
+     "hit_frame": 3
+    }
+   }
+  },
+  "godking": {
+   "file": "godking.png",
+   "frame_width": 170,
+   "frame_height": 122,
+   "anchor": [
+    70,
+    113
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 6,
+     "fps": 8
+    },
+    "attack": {
+     "row": 2,
+     "frames": 6,
+     "fps": 14,
+     "hit_frame": 3
+    }
+   }
+  }
+ },
+ "props": {
+  "wall": {
+   "file": "wall.png",
+   "width": 48,
+   "height": 134,
+   "anchor": [
+    24,
+    76
+   ]
+  },
+  "stakes": {
+   "file": "stakes.png",
+   "width": 68,
+   "height": 132,
+   "anchor": [
+    34,
+    72
+   ]
+  },
+  "oil": {
+   "file": "oil.png",
+   "width": 96,
+   "height": 122,
+   "anchor": [
+    48,
+    61
+   ]
+  },
+  "rock": {
+   "file": "rock.png",
+   "width": 26,
+   "height": 26,
+   "anchor": [
+    13,
+    13
+   ]
+  }
+ },
+ "icons": {
+  "file": "icons.png",
+  "size": 32,
+  "columns": 8,
+  "names": [
+   "spear",
+   "sword",
+   "club",
+   "disc",
+   "bow",
+   "shield",
+   "armor",
+   "javelin",
+   "king",
+   "wall",
+   "stakes",
+   "oil",
+   "wine",
+   "rage",
+   "aegis",
+   "zeus",
+   "bundle",
+   "phalanx",
+   "assault",
+   "tortoise",
+   "line",
+   "javelins",
+   "warcry",
+   "bronze",
+   "wood",
+   "corpses",
+   "ares_edge",
+   "athena_guard",
+   "hera_blood",
+   "heracles_arm",
+   "hermes_step",
+   "asclepius",
+   "quiver",
+   "merchant",
+   "fury",
+   "gravedigger",
+   "relief",
+   "thorns",
+   "last_stand",
+   "zeus_spear",
+   "vampire",
+   "carapace",
+   "critical",
+   "fire_javelins",
+   "favor",
+   "masonry",
+   "echo"
+  ]
+ },
+ "backgrounds": {
+  "cliff": "cliff.png",
+  "ground": "ground.png",
+  "edge": "edge.png",
+  "title": "title.png"
+ }
+}

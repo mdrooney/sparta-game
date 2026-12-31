@@ -925,6 +925,9 @@ func _step_allies() -> void:
 					cool[i] = cooldown * (0.9 + 0.2 * rng.randf())
 					atk_tick[i] = tick
 				if not hold:
+					# Au contact aussi, on garde ses distances : sinon la troupe s'empile en colonne.
+					if (tick + i) % 2 == 0:
+						_separate_ally(i)
 					continue
 			elif not hold:
 				var d := sqrt(dx * dx + dy * dy)
@@ -1616,12 +1619,13 @@ func add_build(kind: String, ax: float, ay: float, time_: float, free := false) 
 
 
 func _step_builds() -> void:
+	var built: Array[Dictionary] = []
 	for k in range(builds.size() - 1, -1, -1):
 		var b := builds[k]
 		if b.building > 0.0:
 			b.building -= DT
 			if b.building <= 0.0:
-				events.append([Ev.BUILT, k])
+				built.append(b)
 			continue
 		if b.kind == "oil" and active:
 			if b.burning > 0.0:
@@ -1643,6 +1647,9 @@ func _step_builds() -> void:
 		if b.hp <= 0.0:
 			events.append([Ev.BUILD_LOST, b.x, b.y, b.kind])
 			builds.remove_at(k)
+	# Indices annoncés une fois les suppressions faites.
+	for b in built:
+		events.append([Ev.BUILT, builds.find(b)])
 
 
 func _in_rect(b: Dictionary) -> PackedInt32Array:

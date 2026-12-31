@@ -1,4 +1,4 @@
-"""Synthétise les bruitages dans assets/sfx/. Usage : python3 tools/make_sfx.py (numpy requis)."""
+"""Synthétise bruitages et boucles de tambours dans assets/sfx/, sans aucun échantillon. Usage : python3 tools/make_sfx.py (numpy requis)."""
 import wave
 from pathlib import Path
 import numpy as np
@@ -59,35 +59,227 @@ def save(name, x, level, drive=1.0):
         w.writeframes(data.tobytes())
 
 
+def bell(freqs, d):
+    """Métal : partiels inharmoniques (fréquence, force, déclin)."""
+    return sum(a * np.sin(2 * np.pi * f * t(d) + i) * env(d, .001, dec) for i, (f, a, dec) in enumerate(freqs))
+
+
+def bronze(base, d=.5, bright=1.0):
+    return bell([(base, 1, .12), (base * 1.59, .8, .09), (base * 2.32, .7, .07), (base * 3.38, .5 * bright, .05), (base * 4.42, .35 * bright, .03), (base * .5, .5, .14)], d)
+
+
+def lowpass(x, f):
+    n = len(x)
+    s = np.fft.rfft(x)
+    s *= 1 / (1 + (np.fft.rfftfreq(n, 1 / SR) / f) ** 4)
+    return np.fft.irfft(s, n)
+
+
+def crowd(d, vowels, men=26, base=(95, 150), spread=.05, glide=None):
+    """Chœur d'hommes : dents de scie désaccordées, filtrées par des formants qui glissent d'une voyelle à l'autre."""
+    n = int(SR * d)
+    k = np.linspace(0, 1, n)
+    out = np.zeros(n)
+    for _ in range(men):
+        f = rng.uniform(*base) * (1 + .012 * np.sin(2 * np.pi * rng.uniform(4, 6) * t(d) + rng.uniform(0, 6)))
+        if glide is not None:
+            f = f * glide(k)
+        ph = np.cumsum(f) / SR + rng.random()
+        saw = (ph % 1) * 2 - 1
+        late = int(rng.uniform(0, spread) * SR)
+        out += np.concatenate([np.zeros(late), saw[:n - late]]) * rng.uniform(.6, 1)
+    out += noise(d, 300, 3000) * np.abs(out).max() * .25
+    size, hop = 1024, 256
+    win = np.hanning(size)
+    res = np.zeros(n + size)
+    f = np.fft.rfftfreq(size, 1 / SR)
+    for i in range(0, n - size, hop):
+        u = i / n * (len(vowels) - 1)
+        a, b = vowels[int(u)], vowels[min(int(u) + 1, len(vowels) - 1)]
+        fm = [x + (y - x) * (u - int(u)) for x, y in zip(a, b)]
+        h = sum(g * np.exp(-((f - c) / w) ** 2) for c, w, g in zip(fm, (110, 140, 260), (1, .7, .3))) + .02
+        res[i:i + size] += np.fft.irfft(np.fft.rfft(out[i:i + size] * win) * h, size) * win
+    res = res[:n]
+    return res / np.abs(res).max()
+
+
+A, O, OU, E = (730, 1100, 2450), (480, 880, 2400), (310, 700, 2250), (480, 1750, 2500)
+
+
+def reverb(x, d=1.2, wet=.3, lo=200, hi=2600):
+    n = int(SR * d)
+    ir = noise(d, lo, hi) * np.exp(-np.linspace(0, 6, n))
+    m = len(x) + n
+    y = np.fft.irfft(np.fft.rfft(x, m) * np.fft.rfft(ir, m), m)
+    y /= np.abs(y).max()
+    out = np.zeros(m)
+    out[:len(x)] = x / np.abs(x).max()
+    return out + y * wet
+
+
 OUT.mkdir(parents=True, exist_ok=True)
+for old in OUT.glob("*.wav"):
+    old.unlink()
+
+# --- Mêlée
 save("swing", noise(.13, 700, 2600) * hump(.13, .35), .45)
-save("swing_heavy", noise(.22, 350, 1700) * hump(.22, .45), .55)
-save("hit", mix((0, sweep(.13, 230, 62) * env(.13, .001, .045) * 1.1), (0, noise(.08, 900, 5200) * env(.08, .001, .016) * .8),
-                (.006, noise(.1, 250, 1100) * env(.1, .002, .03) * .5)), .85, 1.8)
-save("hit_heavy", mix((0, sweep(.3, 190, 38) * env(.3, .001, .1) * 1.3), (0, noise(.13, 700, 6000) * env(.13, .001, .028) * .9),
-                      (.012, noise(.24, 120, 800) * env(.24, .003, .07) * .7)), .95, 2.4)
-save("death", mix((0, sweep(.15, 420, 110, "tri") * env(.15, .002, .045) * .7), (.012, noise(.13, 500, 2600) * env(.13, .004, .035))), .6, 1.3)
-clang = sum(a * np.sin(2 * np.pi * f * t(.65)) * env(.65, .001, dec) for f, a, dec in
-            [(1180, 1, .16), (1873, .8, .12), (2741, .7, .09), (3987, .5, .06), (590, .5, .2), (5210, .35, .03)])
-save("parry", mix((0, clang), (0, noise(.05, 2000, 9000) * env(.05, .001, .012) * 1.6), (0, sweep(.18, 260, 70) * env(.18, .001, .06) * 1.6)), .9, 1.5)
-save("parry_try", noise(.09, 1500, 5000) * hump(.09, .2) * .6 + np.sin(2 * np.pi * 900 * t(.09)) * env(.09, .001, .02), .3)
-save("dodge", mix((0, noise(.22, 400, 3400) * hump(.22, .25)), (0, sweep(.18, 240, 620) * env(.18, .01, .05) * .25)), .5)
-save("warn_parry", mix((0, sweep(.12, 660, 660, "square") * env(.12, .002, .06)), (.12, sweep(.24, 990, 990, "square") * env(.24, .002, .09))), .42)
-save("warn_dodge", mix((0, sweep(.42, 210, 105, "square") * env(.42, .01, .2)), (0, sweep(.42, 317, 156, "square") * env(.42, .01, .2) * .6)), .5)
-save("flash", np.sin(2 * np.pi * 2350 * t(.09)) * env(.09, .001, .028), .4)
-wob = np.sin(2 * np.pi * np.cumsum(520 * np.exp(-1.6 * t(.6)) * (1 + .18 * np.sin(2 * np.pi * 11 * t(.6)))) / SR)
-save("stun", mix((0, wob * env(.6, .004, .25)), (0, sweep(.22, 150, 45) * env(.22, .001, .08) * 1.5)), .75, 1.4)
-save("hurt", mix((0, sweep(.17, 170, 70, "tri") * env(.17, .001, .06)), (0, noise(.1, 200, 1300) * env(.1, .001, .03) * .8)), .7, 1.6)
-save("level", mix(*[(i * .075, (np.sin(2 * np.pi * f * t(.3)) + .3 * np.sin(4 * np.pi * f * t(.3))) * env(.3, .003, .1))
-                    for i, f in enumerate([523, 659, 784, 1047])]), .5)
-horn = sum(np.sin(2 * np.pi * 73.4 * k * t(1.5) + .4 * np.sin(2 * np.pi * 5 * t(1.5))) / k for k in range(1, 9))
-save("tide", mix((0, horn * hump(1.5, .25)), (0, noise(1.5, 80, 420) * hump(1.5, .5) * 1.2)), .75, 1.5)
-save("slam", mix((0, sweep(.5, 120, 30) * env(.5, .001, .17) * 1.4), (0, noise(.36, 90, 1100) * env(.36, .001, .09))), .95, 2.0)
-save("charge", mix((0, noise(.7, 250, 1800) * hump(.7, .3)), (0, sweep(.7, 160, 330, "tri") * hump(.7, .3) * .5)), .65)
-save("elite_death", mix((0, sweep(.8, 260, 32) * env(.8, .001, .28) * 1.3), (0, noise(.7, 200, 2400) * env(.7, .002, .18)), (.05, clang * .35)), .95, 1.8)
-save("lost", mix(*[(i * .2, (sweep(.6, f, f * .94, "tri")) * env(.6, .01, .22)) for i, f in enumerate([330, 262, 196])]), .6)
-chords = [(0, [262, 330, 392]), (.22, [349, 440, 523]), (.44, [392, 494, 587, 784]), (.8, [523, 659, 784, 1047])]
-save("victory", mix(*[(at, sum(sweep(1.1 if at == .8 else .34, f, f, "tri") for f in fs) * env(1.1 if at == .8 else .34, .005, .4 if at == .8 else .13))
-                      for at, fs in chords]), .7)
-save("ui", sweep(.05, 700, 900, "square") * env(.05, .001, .014), .28)
-print(sum(f.stat().st_size for f in OUT.glob("*.wav")) // 1024, "Ko")
+save("swing_heavy", noise(.26, 260, 1500) * hump(.26, .45), .6)
+save("hit", mix((0, sweep(.11, 210, 70) * env(.11, .001, .035)), (0, noise(.07, 900, 4200) * env(.07, .001, .013) * .7), (.004, bronze(1500, .12) * .12)), .8, 1.6)
+save("hit_king", mix((0, sweep(.16, 230, 55) * env(.16, .001, .055) * 1.2), (0, noise(.09, 800, 5200) * env(.09, .001, .018) * .8), (.003, bronze(1050, .25) * .22),
+                     (.008, noise(.12, 200, 900) * env(.12, .002, .035) * .6)), .9, 1.9)
+save("hit_heavy", mix((0, sweep(.32, 180, 36) * env(.32, .001, .11) * 1.3), (0, noise(.13, 600, 5000) * env(.13, .001, .028) * .8), (.006, bronze(620, .4) * .22),
+                      (.012, noise(.26, 110, 700) * env(.26, .003, .08) * .7)), .95, 2.3)
+save("block", mix((0, bronze(760, .3, .6)), (0, sweep(.09, 200, 90) * env(.09, .001, .03) * 1.0), (0, noise(.03, 1500, 6000) * env(.03, .001, .007) * .7)), .7, 1.2)
+save("block_king", mix((0, bronze(520, .5, .8)), (0, sweep(.16, 190, 60) * env(.16, .001, .06) * 1.5), (0, noise(.05, 1200, 7000) * env(.05, .001, .012))), .85, 1.5)
+save("arrow_block", mix((0, bronze(1700, .16, .7) * .8), (0, noise(.03, 1800, 7000) * env(.03, .001, .006)), (.002, sweep(.05, 420, 180, "tri") * env(.05, .001, .016))), .6, 1.2)
+save("shield_break", mix((0, bronze(430, .5, 1.2) * .8), (0, noise(.3, 500, 4000) * env(.3, .001, .06)), (.05, noise(.2, 400, 2500) * env(.2, .001, .04) * .7)), .8, 1.6)
+save("death", mix((0, crowd(.24, [A, O], 2, (120, 170), .01, lambda k: 1.15 - .45 * k) * env(.24, .008, .07)), (.05, noise(.12, 150, 900) * env(.12, .002, .03) * .8)), .6, 1.2)
+save("ally_death", mix((0, crowd(.42, [A, O, OU], 2, (100, 125), .01, lambda k: 1.1 - .4 * k) * env(.42, .01, .14)), (.16, bronze(640, .3, .5) * .25), (.14, noise(.16, 120, 700) * env(.16, .002, .05) * .7)), .7, 1.2)
+save("king_death", reverb(mix((0, bronze(210, 1.2, .6) * 1.1), (0, sweep(.9, 110, 32) * env(.9, .001, .32) * 1.4), (.02, crowd(.9, [A, O, OU], 14, (90, 130), .1, lambda k: 1.05 - .3 * k) * hump(.9, .2) * .8)), 1.4, .4), .9, 1.5)
+save("new_king", reverb(mix((0, bronze(392, .9) * .8), (.16, bronze(587, .9) * .8), (.32, crowd(.7, [A, OU], 20, (110, 165)) * hump(.7, .25))), 1.0, .3), .8, 1.2)
+save("disc", mix((0, noise(.3, 900, 3800) * hump(.3, .3) * (1 + .6 * np.sin(2 * np.pi * 26 * t(.3)))), (.02, bronze(980, .3) * .3)), .6)
+save("bow", mix((0, sweep(.2, 190, 120, "tri") * env(.2, .001, .06)), (0, noise(.05, 900, 4000) * env(.05, .001, .012)), (.02, noise(.2, 1500, 5000) * hump(.2, .2) * .5)), .7, 1.3)
+save("dash", mix((0, noise(.24, 300, 2600) * hump(.24, .25)), (0, sweep(.16, 130, 60) * env(.16, .004, .06) * .6)), .55)
+clang = bell([(1180, 1, .26), (1873, .8, .20), (2741, .7, .15), (3987, .5, .10), (590, .6, .32), (5210, .35, .05), (295, .4, .3)], 1.0)
+save("parry", reverb(mix((0, clang), (0, noise(.05, 2000, 9000) * env(.05, .001, .012) * 1.6), (0, sweep(.22, 240, 48) * env(.22, .001, .08) * 1.9)), .9, .22, 800, 6000), .92, 1.5)
+
+# --- Troupe
+save("posture", mix(*[(rng.uniform(0, .07), bronze(rng.uniform(420, 700), .3, .5) * rng.uniform(.3, .6)) for _ in range(12)],
+                    (.02, sweep(.2, 120, 50) * env(.2, .002, .07) * 1.6), (0, crowd(.24, [O, A], 16, (100, 150), .02) * env(.24, .02, .09) * .9)), .85, 1.4)
+save("line", mix(*[(k * .13 + rng.uniform(0, .03), noise(.09, 90, 700) * env(.09, .001, .03)) for k in range(3) for _ in range(5)], (.26, crowd(.22, [O, OU], 14, (100, 150), .02) * env(.22, .01, .09) * 1.2)), .75, 1.3)
+save("volley", mix(*[(rng.uniform(0, .22), noise(.34, 700, 3600) * hump(.34, .22) * rng.uniform(.3, .8)) for _ in range(16)], (0, crowd(.34, [E, A], 18, (110, 160), .04) * env(.34, .02, .14) * 1.3)), .85, 1.2)
+save("arrows", mix(*[(rng.uniform(0, .16), sweep(.06, 260, 150, "tri") * env(.06, .001, .015) * .5) for _ in range(6)], *[(.03 + rng.uniform(0, .16), noise(.42, 1400, 5200) * hump(.42, .3) * rng.uniform(.2, .5)) for _ in range(8)]), .5)
+save("land", mix((0, noise(.05, 300, 2400) * env(.05, .001, .012)), (0, sweep(.06, 300, 130, "tri") * env(.06, .001, .016) * .7)), .5)
+haou = mix((0, crowd(.95, [A, A, O, OU], 40, (92, 150), .06, lambda k: 1 + .12 * np.sin(np.pi * k)) * hump(.95, .22)), (0, sweep(.4, 95, 38) * env(.4, .001, .16) * .9),
+           *[(rng.uniform(0, .05), bronze(rng.uniform(300, 520), .4, .4) * .10) for _ in range(8)])
+save("warcry", reverb(haou, 1.3, .35), .95, 1.7)
+
+# --- Monde
+save("thunder", mix((0, noise(.12, 1200, 9000) * env(.12, .001, .03) * 1.6), (0, noise(1.3, 40, 700) * env(1.3, .004, .32) * 1.4), (.09, noise(.5, 200, 3000) * env(.5, .002, .1) * .8), (0, sweep(.6, 110, 30) * env(.6, .001, .2))), .92, 2.0)
+save("fire", mix((0, noise(.9, 90, 1500) * env(.9, .02, .24) * 1.2), (0, sweep(.3, 150, 40) * env(.3, .001, .1)), (0, bronze(1900, .12) * .25), *[(rng.uniform(.05, .7), noise(.02, 1500, 7000) * env(.02, .001, .005) * rng.uniform(.2, .6)) for _ in range(20)]), .8, 1.5)
+save("slam", mix((0, sweep(.6, 115, 26) * env(.6, .001, .2) * 1.5), (0, noise(.5, 70, 900) * env(.5, .001, .13)), *[(rng.uniform(.08, .4), noise(.05, 400, 2600) * env(.05, .001, .012) * rng.uniform(.1, .35)) for _ in range(12)]), .95, 2.0)
+save("boom", mix((0, sweep(.22, 130, 45) * env(.22, .001, .07)), (0, noise(.2, 150, 1800) * env(.2, .001, .05) * .8)), .75, 1.6)
+growl = lowpass(crowd(1.5, [OU, O, A, OU], 6, (38, 52), .02, lambda k: 1 + .5 * np.sin(np.pi * k)), 1500)
+save("boss", reverb(mix((0, growl * hump(1.5, .3) * 1.3), (0, sweep(.9, 60, 28) * env(.9, .01, .4)), (.05, noise(1.4, 60, 420) * hump(1.4, .4) * .5)), 1.3, .4), .95, 2.0)
+save("charge", mix(*[(k * .11, mix((0, sweep(.14, 100, 42) * env(.14, .001, .05)), (0, noise(.09, 100, 900) * env(.09, .001, .03) * .7)) * (.5 + k * .08)) for k in range(7)]), .85, 1.6)
+save("boss_death", reverb(mix((0, growl[::-1] * hump(1.5, .1)), (.55, sweep(.9, 110, 24) * env(.9, .001, .3) * 1.8), (.55, noise(.8, 60, 1200) * env(.8, .001, .2) * 1.2)), 1.4, .35), .95, 1.9)
+save("build", mix(*[(k * .10 + rng.uniform(0, .03), mix((0, noise(.12, 90, 900) * env(.12, .001, .035)), (0, sweep(.1, 140, 60) * env(.1, .001, .035)))) for k in range(5)], (.44, sweep(.3, 100, 36) * env(.3, .001, .1) * 1.4)), .8, 1.5)
+save("collapse", mix(*[(rng.uniform(0, .6) ** 1.3, noise(.16, 110, 1500) * env(.16, .001, .04) * rng.uniform(.4, 1)) for _ in range(26)], (0, sweep(.6, 105, 30) * env(.6, .002, .2) * 1.6)), .88, 1.7)
+save("leap", mix((0, crowd(.2, [O, E], 2, (70, 95), .01, lambda k: 1 + .5 * k) * env(.2, .01, .07)), (0, noise(.2, 500, 2200) * hump(.2, .4) * .5)), .6, 1.4)
+
+# --- Signes et interface
+lyre = lambda f, d=.7: sum(np.sin(2 * np.pi * f * k * t(d)) * env(d, .002, .22 / k ** .7) / k ** 1.3 for k in range(1, 7))
+save("drop", mix((0, lyre(880)), (.07, lyre(1175) * .8), (.14, lyre(1760) * .6)), .5)
+save("pickup", reverb(mix((0, lyre(587)), (.05, lyre(880)), (.10, lyre(1175)), (0, noise(.4, 1500, 7000) * hump(.4, .3) * .3)), .7, .2, 800, 6000), .65)
+save("denied", mix((0, sweep(.12, 175, 150, "tri") * env(.12, .003, .04)), (.10, sweep(.18, 140, 116, "tri") * env(.18, .003, .06))), .6, 1.4)
+save("ui", mix((0, sweep(.05, 520, 380, "tri") * env(.05, .001, .013)), (0, noise(.02, 900, 4000) * env(.02, .001, .004) * .5)), .4)
+save("buy", mix((0, bronze(1320, .3) * .7), (.06, bronze(1760, .3) * .6), (0, sweep(.08, 260, 160, "tri") * env(.08, .001, .025))), .6)
+save("boon", reverb(mix(*[(i * .09, lyre(f, 1.1)) for i, f in enumerate([293.7, 440, 587.3, 698.5, 880])], (.1, crowd(1.2, [OU, O], 16, (145, 149), .1) * hump(1.2, .4) * .35)), 1.2, .3), .7)
+save("unlock", reverb(mix(*[(i * .11, lyre(f, 1.0) + bronze(f * 2, 1.0) * .12) for i, f in enumerate([440, 587.3, 740, 880])], (.44, sweep(.3, 110, 50) * env(.3, .001, .1))), 1.0, .28), .75)
+
+
+def horn(f, d, swell=.2):
+    """Salpinx : cuivre droit, attaque lente, souffle."""
+    vib = 1 + .006 * np.sin(2 * np.pi * 5.2 * t(d)) * np.minimum(1, t(d) / .5)
+    ph = 2 * np.pi * np.cumsum(f * vib * (1 - .06 * np.exp(-t(d) / .04))) / SR
+    e = np.minimum(1, t(d) / .06) * np.minimum(1, (d - t(d)) / .18)
+    b = np.minimum(1, t(d) / swell)
+    return sum(np.sin(ph * k) / k ** (1.7 - .6 * b) for k in range(1, 14)) * e + noise(d, 500, 2500) * e * .05
+
+
+save("wave_start", reverb(mix((0, horn(146.8, .5)), (.5, horn(146.8, .22)), (.74, horn(220, 1.3) * 1.1), (.74, horn(146.8, 1.3) * .5), (.74, sweep(.5, 90, 36) * env(.5, .001, .18) * 1.5)), 1.5, .4), .85, 1.3)
+save("wave_won", reverb(mix((0, horn(220, .22)), (.22, horn(293.7, .22)), (.44, horn(440, 1.1)), (.44, horn(293.7, 1.1) * .6), (.44, haou * .9)), 1.4, .35), .85, 1.4)
+save("defeat", reverb(mix((0, horn(146.8, .9)), (.8, horn(138.6, .9)), (1.6, horn(110, 1.9)), (1.6, horn(73.4, 1.9) * .7), (1.6, sweep(1.0, 70, 26) * env(1.0, .001, .4) * 1.6)), 1.8, .5), .8, 1.2)
+
+
+# --- Tambours de guerre : boucles exactes (les queues débordent sur le début)
+SR = 24000
+
+
+def drum(low=1.0, d=.6):
+    return mix((0, sweep(d, 105 * low, 44 * low) * env(d, .001, .17) * 1.3), (0, noise(.1, 100, 900) * env(.1, .001, .022) * .7))
+
+
+def tom(f=150, d=.3):
+    return mix((0, sweep(d, f * 1.5, f) * env(d, .001, .08)), (0, noise(.05, 300, 2400) * env(.05, .001, .012) * .5))
+
+
+def rim():
+    return mix((0, noise(.05, 900, 4500) * env(.05, .001, .010)), (0, sweep(.05, 620, 430, "tri") * env(.05, .001, .012) * .7))
+
+
+def clash():
+    return bronze(820, .25, .7) * .8
+
+
+def loop(name, bpm, bars, tracks, bed, level, drive=1.2):
+    step = 60 / bpm / 4
+    n = int(round(SR * step * 16 * bars))
+    x = np.zeros(n)
+    for hit, pattern, gain in tracks:
+        cells = "".join(pattern.split())
+        for i in range(16 * bars):
+            c = cells[i % len(cells)]
+            if c == ".":
+                continue
+            v = gain * {"X": 1.0, "x": .62, "o": .35}[c] * rng.uniform(.9, 1.08)
+            p = hit() * v
+            at = (int((i * step + rng.uniform(0, .006)) * SR) + np.arange(len(p))) % n
+            np.add.at(x, at, p)
+    x += bed(n)
+    # Réverbération circulaire : la boucle est sans couture.
+    ir = np.zeros(n)
+    m = min(n, int(SR * 1.3))
+    ir[:m] = noise(1.4, 90, 1500)[:m] * np.exp(-np.linspace(0, 6.5, m))
+    y = np.fft.irfft(np.fft.rfft(x) * np.fft.rfft(ir), n)
+    x = x + y / np.abs(y).max() * np.abs(x).max() * .30
+    x = np.tanh(x / np.abs(x).max() * drive)
+    data = (x / np.abs(x).max() * level * 32767).astype("<i2")
+    with wave.open(str(OUT / f"music_{name}.wav"), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(data.tobytes())
+
+
+def drone(notes, gain, breath=2):
+    """Bourdon dont toutes les périodes tombent juste sur la boucle."""
+    def make(n):
+        k = np.arange(n) / n
+        out = np.zeros(n)
+        for f in notes:
+            for h in range(1, 7):
+                c = round(f * h * n / SR)
+                out += np.sin(2 * np.pi * c * k + h) / h ** 1.6 * (.6 + .4 * np.sin(2 * np.pi * breath * k + f))
+        return out / np.abs(out).max() * gain
+    return make
+
+
+def melody(notes, bpm, bars, gain, inst):
+    """notes : (temps en noires, fréquence)."""
+    def make(n):
+        x = np.zeros(n)
+        for b, f in notes:
+            p = inst(f) * gain
+            np.add.at(x, (int(b * 60 / bpm * SR) + np.arange(len(p))) % n, p)
+        return x
+    return make
+
+
+def beds(*fs):
+    return lambda n: sum(f(n) for f in fs)
+
+
+D2, A2, D3, E3, F3, G3, A3, BB3, C4, D4 = 73.4, 110, 146.8, 164.8, 174.6, 196, 220, 233.1, 261.6, 293.7
+soft = lambda f: lyre(f, 1.6)
+loop("camp", 66, 6, [(drum, "x............... ........o.......", .8), (rim, "........o....... ............o.o.", .25)],
+     beds(drone([D2, A2], .34), melody([(0, D3), (1.5, A3), (3, G3), (4, F3), (6, E3), (8, D3), (9.5, F3), (11, A3), (12, D4), (14, C4), (16, BB3), (17.5, A3), (19, G3), (20, A3), (22, E3)], 66, 6, .30, soft)), .55)
+loop("battle", 104, 8, [(drum, "X..x..x.X..x..x. X..x..x.X.x.X.x. X..x..x.X..x..x. X.x.X.x.X.XxX.xx", 1.0), (lambda: tom(150), "..o...o...o.x..o ..o..xo...o.x.xx", .5),
+                        (rim, "o.o.x.o.o.o.x.oo", .20), (clash, "........X....... ........X.....x.", .16)],
+     beds(drone([D2], .20, 4), melody([(0, D2 * 2), (6, F3), (8, D3), (14, E3), (16, D3), (22, G3), (24, F3), (28, E3), (30, D3)], 104, 8, .22, lambda f: horn(f / 2, .55))), .62, 1.5)
+loop("boss", 122, 8, [(lambda: drum(.85), "X..X..X.X..X.xX. X..X..X.X.xXX.XX", 1.0), (lambda: tom(125), "..xo..xo..xo.x.x ..xo..xo.xxoxxxx", .55), (lambda: tom(200, .2), "............x.xx", .4),
+                      (rim, "x.oox.oox.oox.oo", .20), (clash, "X.......X....... X.......X...x.x.", .20)],
+     beds(drone([D2, 77.8], .26, 8), melody([(0, D3), (3, 155.6), (4, D3), (8, F3), (11, E3), (12, 155.6), (16, D3), (19, 155.6), (20, G3), (24, 207.7), (27, G3), (28, 155.6)], 122, 8, .30, lambda f: horn(f / 2, .8) + horn(f, .8) * .4)), .68, 1.7)
+loop("over", 54, 4, [(drum, "x............... ................", .7)],
+     beds(drone([D2, A2, F3 / 2], .40), melody([(0, D3), (2, F3), (4, E3), (6, D3), (8, BB3 / 2 * 1.0), (10, D3), (12, A2)], 54, 4, .30, soft)), .5)
+print(len(list(OUT.glob("*.wav"))), "sons,", sum(f.stat().st_size for f in OUT.glob("*.wav")) // 1024, "Ko")
