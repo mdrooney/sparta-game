@@ -91,6 +91,7 @@ func _win_wave() -> void:
 			repaired += s
 	report = {"wave": wave, "losses": sim.wave_losses, "kills": int(kills), "wood": wood_gain, "healed": healed, "repaired": repaired}
 	_check_quests()
+	profile.save() # une fermeture brutale ne perd que la vague en cours
 	_roll_offer()
 	phase = Phase.BOON if not offer.is_empty() else Phase.CAMP
 

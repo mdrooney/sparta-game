@@ -41,7 +41,7 @@ Armes : lance (départ), glaive, massue, disque, arc. Les quatre dernières se d
 
 | Touche | Posture | Pour | Contre |
 |---|---|---|---|
-| 1 | **Phalange** | bloque 55 % de face, deux rangs frappent | lente, prend mal les zones |
+| 1 | **Phalange** | bloque 55 % de face, deux rangs frappent | lente (sauf pour regagner sa place), prend mal les zones |
 | 2 | **Assaut** | dégâts ×1,5, chacun poursuit | bloque 20 %, la ligne se disloque |
 | 3 | **Tortue** | bloque 92 % des flèches, 80 % des coups | ne frappe pas |
 
@@ -52,9 +52,9 @@ Armes : lance (départ), glaive, massue, disque, arc. Les quatre dernières se d
 | E | **Ligne ici** | la première ligne se reforme devant le roi, où qu'il soit |
 | R | **Javelots** | salve de toute la troupe ; volées limitées, rendues à chaque vague |
 | F | **Mur de cadavres** | en pleine bataille : 30 corps, un mur devant le roi en 2,5 s |
-| A (Q en qwerty) | **Aou !** | Fureur pleine : ennemis proches étourdis, dégâts ×1,6 pendant 8 s |
+| A (Q en qwerty) | **Alala !** | Fureur pleine : ennemis proches étourdis, dégâts ×1,6 pendant 8 s |
 
-Manette : croix gauche/haut/droite = postures, bas = ligne ici, Y = Aou, LB = javelots, RB = mur.
+Manette : croix gauche/haut/droite = postures, bas = ligne ici, Y = Alala, LB = javelots, RB = mur.
 
 **Formation** : 22 files. Le mort du premier rang est remplacé par l'homme derrière lui. Les files se rééquilibrent.
 Sous 44 hommes, la ligne se resserre au centre et ne barre plus le défilé : c'est la dernière résistance.
@@ -70,14 +70,14 @@ résistance et ses coups qui montent, pas le nombre d'escouades. Chaque ennemi p
 | Levée | 1 | le nombre | phalange |
 | Archer | 2 | pluie de flèches, reste loin ; neuf traits, puis il charge | tortue, puis assaut ou javelots |
 | Chien de guerre | 3 | saute par-dessus la première ligne | le roi derrière la ligne |
-| Masque (garde d'élite) | 4 | endure et perce | javelots, Aou |
+| Masque (garde d'élite) | 4 | endure et perce | javelots, Alala |
 | Alchimiste | 6 | pot de feu, cercle annoncé | déplacer la ligne |
 | Brute | 7 | balaie et repousse | parade du roi, pieux |
 | Minotaure | 9 | charge en ligne annoncée à travers les rangs | mur, pieux, parade |
 
 Boss, en rotation : **éléphant de guerre** (charge, piétinement), **cyclope** (rocher, frappe au sol),
 **roi-dieu** (foudre, appel de renforts). Chaque rotation les renforce. Un boss arrive avec
-son escorte et tombe en 35 à 60 s une fois au contact, sous les coups d'une troupe normale ; ses coups tuent net un homme sans cuirasse améliorée.
+son escorte et tombe en 25 à 45 s une fois au contact, sous les coups d'une troupe normale ; ses coups tuent net un homme sans cuirasse améliorée.
 
 ## 5. Butin et camp
 
@@ -113,7 +113,7 @@ exploits débloqués, records, et la **stèle** : le nom des 300, avec la vague 
 2. Partie finie si et seulement si le compte est 0.
 3. Roi mort avec des survivants : nouveau roi en 2 s.
 4. La phalange immobile sans aucune action du joueur meurt avant la vague 12. Sur 12 parties ou plus, faveurs initiales :
-   fin médiane du bot moyen aux vagues 11 à 15, du bot adroit aux vagues 14 à 20. Vivants médians du bot moyen :
+   fin médiane du bot moyen aux vagues 12 à 16, du bot adroit aux vagues 14 à 20. Vivants médians du bot moyen :
    environ 290 à la vague 3, 270 à la 5, 200 à la 8, 110 à la 11.
 5. Tortue contre archers : au moins 3 fois moins de pertes que l'assaut immobile.
 6. Un pas de simulation à 300 + 420 combattants tient en moins de 10 ms en moyenne.

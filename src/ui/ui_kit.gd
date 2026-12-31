@@ -22,7 +22,7 @@ const ORDERS: Array[Dictionary] = [
 	{"id": "line", "name": "Ligne ici", "tip": "La première ligne se reforme devant le roi."},
 	{"id": "javelins", "name": "Javelots", "tip": "Salve de toute la troupe. Volées rendues à chaque vague."},
 	{"id": "wall", "name": "Mur", "tip": "Un mur de cadavres se dresse devant le roi."},
-	{"id": "warcry", "name": "Aou !", "tip": "Fureur pleine : ennemis étourdis, dégâts ×1,6."},
+	{"id": "warcry", "name": "Alala !", "tip": "Fureur pleine : ennemis étourdis, dégâts ×1,6."},
 ]
 ## Ennemis : singulier, pluriel, réponse (DESIGN.md §4).
 const ENEMIES := {
@@ -226,6 +226,10 @@ static func button(parent: Node, s: String, r: Rect2, action: Callable, size := 
 	b.custom_minimum_size = r.size
 	b.add_theme_font_size_override("font_size", size)
 	b.pressed.connect(action)
+	# Après un clic, le bouton rend le focus : sinon Espace le rappuierait.
+	b.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and not e.pressed:
+			b.release_focus.call_deferred())
 	parent.add_child(b)
 	return b
 

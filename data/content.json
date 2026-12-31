@@ -8,7 +8,7 @@
  },
  "boons": {
   "ares_edge":     {"name": "Tranchant d'Arès",      "desc": "Hoplites : +15 % de dégâts.", "mods": {"ally_damage": 0.15}, "max": 9, "start": true},
-  "athena_guard":  {"name": "Garde d'Athéna",        "desc": "Hoplites : +5 % de blocage.", "mods": {"ally_block": 0.05}, "max": 3, "start": true},
+  "athena_guard":  {"name": "Garde d'Athéna",        "desc": "Hoplites : +5 % de blocage, boucliers 15 % plus solides.", "mods": {"ally_block": 0.05}, "max": 3, "start": true},
   "hera_blood":    {"name": "Sang d'Héra",           "desc": "Hoplites : +15 % de vie.", "mods": {"ally_hp": 0.15}, "max": 9, "start": true},
   "heracles_arm":  {"name": "Bras d'Héraclès",       "desc": "Roi : +30 % de dégâts.", "mods": {"king_damage": 0.3}, "max": 9, "start": true},
   "hermes_step":   {"name": "Foulée d'Hermès",       "desc": "Roi et hoplites : +12 % de vitesse.", "mods": {"speed": 0.12}, "max": 3, "start": true},
@@ -27,7 +27,7 @@
   "fire_javelins": {"name": "Javelots de feu",       "desc": "Les javelots éclatent à l'impact.", "mods": {"javelin_blast": 1.6}, "max": 1},
   "favor":         {"name": "Corne d'Amalthée",      "desc": "Deux fois plus de bonus au sol.", "mods": {"drops": 1.0}, "max": 2},
   "masonry":       {"name": "Autel des morts",       "desc": "Trois murs sont dressés gratuitement au début de chaque vague de boss.", "mods": {"free_walls": 3}, "max": 1},
-  "echo":          {"name": "Écho du défilé",        "desc": "« Aou ! » dure 5 s de plus et étourdit deux fois plus loin.", "mods": {"warcry_time": 5, "warcry_radius": 1.0}, "max": 1}
+  "echo":          {"name": "Écho du défilé",        "desc": "« Alala ! » dure 5 s de plus et étourdit deux fois plus loin.", "mods": {"warcry_time": 5, "warcry_radius": 1.0}, "max": 1}
  },
  "quests": [
   {"id": "q_wave3",     "name": "Le défilé tient",        "desc": "Repousser 3 vagues dans une partie.",             "scope": "run",   "stat": "waves",         "value": 3,    "unlock": ["weapon", "sword"]},
@@ -44,7 +44,7 @@
   {"id": "q_tortoise",  "name": "Pas une flèche",         "desc": "Bloquer 2 500 flèches dans une partie.",            "scope": "run",   "stat": "arrows_blocked","value": 2500,  "unlock": ["boon", "carapace"]},
   {"id": "q_perfect",   "name": "Tous debout",            "desc": "Finir une vague (à partir de la 2) sans perdre un homme.", "scope": "run", "stat": "perfect_waves", "value": 1, "unlock": ["weapon", "disc"]},
   {"id": "q_elephant",  "name": "Abattre la montagne",    "desc": "Tuer un boss.",                                   "scope": "run",   "stat": "boss_kills",    "value": 1,    "unlock": ["boon", "critical"]},
-  {"id": "q_warcry",    "name": "Aou ! Aou ! Aou !",      "desc": "Pousser 35 cris de guerre dans une partie.",       "scope": "run",   "stat": "warcries",      "value": 35,    "unlock": ["boon", "echo"]},
+  {"id": "q_warcry",    "name": "Alala ! Alala !",      "desc": "Pousser 35 cris de guerre dans une partie.",       "scope": "run",   "stat": "warcries",      "value": 35,    "unlock": ["boon", "echo"]},
   {"id": "q_pickups",   "name": "Faveurs du ciel",        "desc": "Ramasser 200 bonus au sol, au total.",             "scope": "total", "stat": "pickups",       "value": 200,   "unlock": ["boon", "favor"]}
  ],
  "names": ["Adraste","Agathon","Agésilas","Agis","Alcamène","Alcandre","Alexandre","Alphée","Amphidamas","Anaxandre","Anaxilas","Androclès","Antalcidas","Antiphon","Archidamos","Archias","Aristodème","Aristoclès","Aristomène","Asopos","Astéropos","Bias","Brasidas","Callias","Callicratidas","Charilaos","Charmos","Chilon","Cléandre","Cléarque","Cléombrote","Cléomène","Cléonyme","Cratès","Damis","Damocrate","Démarate","Démophon","Dercylidas","Dexippe","Diénécès","Diodote","Dorieus","Dracon","Échestrate","Épitadas","Étéonice","Eucrate","Eudamidas","Eunome","Euphron","Euryanax","Eurybiade","Eurycrate","Euryloque","Eurypon","Eurytos","Évagoras","Gorgidas","Gylippe","Hégésandre","Héraclidas","Hippocrate","Hippodame","Iphiclès","Isadas","Isidas","Labotas","Lacratès","Léobotès","Léotychidas","Lichas","Lycophron","Lycurgue","Lysandre","Lysis","Mégistias","Ménarès","Méron","Mindaros","Mnasippe","Nabis","Naucleidès","Nicandre","Nicoloque","Oreste","Othryadas","Pausanias","Pédarète","Perclès","Phalanthe","Phœbidas","Pisandre","Pleistarque","Pleistoanax","Podanémos","Polydore","Polydectès","Prytanis","Sciritas","Soos","Sosthène","Sperthias","Sphodrias","Sthénélaïdas","Téleutias","Télèclos","Théopompe","Thibron","Thorax","Timocrate","Timoléon","Xénarès","Xénoclès","Zeuxidamos","Zénon"]

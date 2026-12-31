@@ -95,6 +95,12 @@ func _ready() -> void:
 	show_title()
 
 
+## Fermer la fenêtre en pleine partie l'enregistre comme un abandon.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and screen == Screen.RUN and campaign:
+		campaign.give_up()
+
+
 func _exit_tree() -> void:
 	UiKit.release()
 
@@ -175,6 +181,7 @@ func show_title() -> void:
 func start_run() -> void:
 	screen = Screen.RUN
 	paused = false
+	boon.frozen = false
 	_new_campaign(profile)
 	for c: Control in [title, end, pause, quests, options, debug, camp, boon]:
 		c.hide()
@@ -261,6 +268,7 @@ func set_paused(on: bool, reason := "") -> void:
 	if screen != Screen.RUN or campaign.phase == Campaign.Phase.OVER:
 		return
 	paused = on
+	boon.frozen = on
 	input.reset()
 	if on:
 		pause.open(campaign, input, reason)
@@ -330,6 +338,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("debug"):
 		if screen == Screen.RUN:
 			debug.visible = not debug.visible
+	elif camp.visible and not paused and camp.confirming() and (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")):
+		camp.close_confirm()
 	elif event.is_action_pressed("pause") or (event.is_action_pressed("ui_cancel") and (paused or screen == Screen.TITLE)):
 		if quests.visible or options.visible:
 			_close_overlay()

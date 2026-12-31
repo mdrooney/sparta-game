@@ -8,6 +8,7 @@ const DT := 1.0 / 30.0
 const FOE := 300
 const CAP := 900
 const CELL := 1.5
+const ALLY_GAP := 1.1              ## écart voulu entre deux hommes en assaut
 const MAX_SHOTS := 700
 
 ## Événements : [Ev, ...arguments]
@@ -24,7 +25,7 @@ enum Ev {
 	LINE,         ## x
 	JAVELINS,     ## nombre lancé
 	WARCRY,       ## x, y, rayon
-	DENIED,       ## action refusée : "javelins", "wall", "warcry"
+	DENIED,       ## action refusée : "javelins", "wall", "warcry", "king" (roi à terre)
 	SHOT_LAND,    ## x, y, genre, équipe
 	BLAST,        ## x, y, rayon, genre ("fire", "slam", "zeus", "lightning", "javelin")
 	SPAWN_BOSS,   ## i, type
@@ -165,6 +166,7 @@ var stats := {}
 var _gw := 0
 var _gh := 0
 var _head := PackedInt32Array()
+var _jam := PackedFloat32Array()   ## gêne devant chaque hoplite en assaut
 var _next := PackedInt32Array()
 var _len := 72.0
 var _depth := 24.0
@@ -208,6 +210,7 @@ func _init(data_: GameData, seed_: int) -> void:
 	_gw = int(ceil(_len / CELL)) + 2
 	_gh = int(ceil(_depth / CELL)) + 1
 	_head.resize(_gw * _gh)
+	_jam.resize(FOE)
 	_head.fill(-1)
 	_muster()
 
@@ -225,7 +228,7 @@ func radius_of(i: int) -> float:
 
 
 func shield_max() -> float:
-	return bal.ally.shield * (1.0 + 3.0 * mod("ally_block"))
+	return bal.ally.shield * (1.0 + 3.0 * (mod("ally_block") + mod("ally_block_upgrade")))
 
 
 func front_x() -> float:
@@ -588,14 +591,16 @@ func nearest(ax: float, ay: float, reach: float, foe: bool, front_only := false)
 func _orders(input: BattleInput) -> void:
 	if input.posture != "" and input.posture != posture and bal.postures.has(input.posture):
 		if posture == "assault" and king_down <= 0.0:
-			line_x = clampf(x[king] + 1.0, 4.0, _len - 8.0)
+			line_x = _line_at(x[king] + 1.0)
 		posture = input.posture
 		events.append([Ev.POSTURE, posture])
 		add_stat("orders")
 	if king_down > 0.0:
+		if input.line_here or input.javelins or input.warcry or input.wall:
+			events.append([Ev.DENIED, "king"])
 		return
 	if input.line_here:
-		line_x = clampf(x[king] - 0.8, 4.0, _len - 8.0)
+		line_x = _line_at(x[king] - 0.8)
 		if posture == "assault":
 			posture = "phalanx"
 			events.append([Ev.POSTURE, posture])
@@ -615,6 +620,14 @@ func _orders(input: BattleInput) -> void:
 			add_stat("walls_battle")
 		else:
 			events.append([Ev.DENIED, "wall"])
+
+
+## Place de la ligne : jamais si près du bord que les derniers rangs sortent du défilé.
+func _line_at(at: float) -> float:
+	var deepest := 0
+	for r in rows:
+		deepest = maxi(deepest, r.size())
+	return clampf(at, maxf(4.0, deepest * float(bal.field.rank_gap)), _len - 8.0)
 
 
 func _throw_javelins() -> void:
@@ -704,6 +717,8 @@ func _step_king(input: BattleInput) -> void:
 	var spd: float = k.speed * (1.0 + mod("speed"))
 	if king_dash > 0.0:
 		king_dash -= DT
+		if king_dash < 0.001: # l'arrondi ajoutait un pas à la percée
+			king_dash = 0.0
 		x[i] += king_dash_dir.x * k.dash_distance / k.dash_time * DT
 		y[i] += king_dash_dir.y * k.dash_distance / k.dash_time * DT
 		for e in _foes_in(x[i], y[i], 1.4):
@@ -932,11 +947,14 @@ func _step_allies() -> void:
 					continue
 			elif not hold:
 				var d := sqrt(dx * dx + dy * dy)
-				x[i] += dx / d * spd * DT
-				y[i] += dy / d * spd * DT
-				moving[i] = 1
+				# Pas de place devant : il attend au deuxième rang au lieu de pousser dans le tas.
+				var v := spd * clampf(1.0 - _jam[i] * 4.0, 0.0, 1.0)
+				x[i] += dx / d * v * DT
+				y[i] += dy / d * v * DT
+				moving[i] = 1 if v > 0.3 * spd else 0
 				if (tick + i) % 2 == 0:
-					_separate_ally(i)
+					var push := _separate_ally(i)
+					_jam[i] = maxf(-(push.x * dx + push.y * dy) / d, 0.0)
 				continue
 		# Tenir (ou regagner) sa place.
 		var gx: float
@@ -946,8 +964,10 @@ func _step_allies() -> void:
 			gx = s.x
 			gy = s.y
 		else:
-			# En assaut sans cible : avancer avec le roi.
-			gx = maxf(x[i], minf(kx + 4.0, x[i] + 2.0)) if king_on else x[i]
+			# En assaut sans cible : avancer avec le roi, chacun à son rang.
+			if (tick + i) % 2 == 0:
+				_separate_ally(i)
+			gx = maxf(x[i], minf(kx + 4.0 - rank[i] * float(bal.field.rank_gap), x[i] + 2.0)) if king_on else x[i]
 			gy = y[i]
 		var mx := gx - x[i]
 		var my := gy - y[i]
@@ -981,22 +1001,31 @@ func _far_foe(ax: float, ay: float, r: float) -> int:
 	return best
 
 
-func _separate_ally(i: int) -> void:
-	var c := clampi(int(y[i] / CELL), 0, _gh - 1) * _gw + clampi(int(x[i] / CELL), 0, _gw - 1)
-	var j := _head[c]
-	var n := 0
-	while j >= 0 and n < 8:
-		if j != i and j < FOE:
-			var dx := x[i] - x[j]
-			var dy := y[i] - y[j]
-			var d := dx * dx + dy * dy
-			if d < 0.6 and d > 0.0001:
-				var inv := 0.09 / sqrt(d)
-				x[i] += dx * inv
-				y[i] += dy * inv
-			n += 1
-		j = _next[j]
-	y[i] = clampf(y[i], 0.4, _depth - 0.4)
+## Écarte un homme de ses voisins, en proportion du chevauchement. Rend la poussée voulue.
+func _separate_ally(i: int) -> Vector2:
+	var ax := x[i]
+	var ay := y[i]
+	var cx := clampi(int(ax / CELL), 0, _gw - 1)
+	var cy := clampi(int(ay / CELL), 0, _gh - 1)
+	var ox := 0.0
+	var oy := 0.0
+	for gy in range(maxi(cy - 1, 0), mini(cy + 1, _gh - 1) + 1):
+		for gx in range(maxi(cx - 1, 0), mini(cx + 1, _gw - 1) + 1):
+			var j := _head[gy * _gw + gx]
+			while j >= 0:
+				if j != i and j < FOE:
+					var dx := ax - x[j]
+					var dy := ay - y[j]
+					var d := dx * dx + dy * dy
+					if d < ALLY_GAP * ALLY_GAP and d > 0.0001:
+						d = sqrt(d)
+						var k := (ALLY_GAP - d) / d * 0.4
+						ox += dx * k
+						oy += dy * k
+				j = _next[j]
+	x[i] = clampf(ax + clampf(ox, -0.35, 0.35), 0.5, _len - 0.5)
+	y[i] = clampf(ay + clampf(oy, -0.35, 0.35), 0.4, _depth - 0.4)
+	return Vector2(ox, oy)
 
 
 func _slide(i: int) -> void:

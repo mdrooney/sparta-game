@@ -22,6 +22,8 @@ static func load_from(data_: GameData, path_: String) -> Profile:
 		return p
 	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(path_))
 	if not raw is Dictionary:
+		# Illisible : on repart de zéro, mais l'ancien fichier reste récupérable.
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(path_), ProjectSettings.globalize_path(path_ + ".bak"))
 		return p
 	# Chaque champ est validé : un fichier abîmé ne casse pas le jeu.
 	if raw.get("totals") is Dictionary:
@@ -55,6 +57,7 @@ func save() -> void:
 	var tmp := path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
+		push_warning("Progression non enregistrée : " + tmp)
 		return
 	f.store_string(JSON.stringify({"version": 1, "totals": totals, "done": done, "best_score": best_score, "best_wave": best_wave,
 			"runs": runs, "settings": settings}, "\t"))

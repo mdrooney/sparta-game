@@ -331,11 +331,12 @@ func _draw_boons() -> void:
 		UiKit.text(self, UiKit.bold, "Faveurs" if not campaign.boons.is_empty() else "Aucune faveur pour l'instant", Vector2(1440, 1002), 20, UiKit.DIM, HORIZONTAL_ALIGNMENT_LEFT, 0)
 	x = 1438.0
 	var ids: Array = campaign.boons.keys()
-	var step := minf(46.0, 440.0 / maxi(ids.size(), 1))
+	var step := minf(46.0, 446.0 / maxi(ids.size(), 1))
+	var side := minf(32.0, step - 2.0) # plus de neuf faveurs : icônes plus petites, jamais superposées
 	for id: String in ids:
-		UiKit.image(self, UiKit.icon(id), Rect2(x, 1026, 32, 32))
+		UiKit.image(self, UiKit.icon(id), Rect2(x, 1042 - side * 0.5, side, side))
 		if campaign.boons[id] > 1:
-			UiKit.text(self, UiKit.black, "×%d" % campaign.boons[id], Vector2(x + 40, 1066), 16, UiKit.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 5)
+			UiKit.text(self, UiKit.black, "×%d" % campaign.boons[id], Vector2(x + minf(40.0, step), 1066), 16, UiKit.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 5)
 		x += step
 
 

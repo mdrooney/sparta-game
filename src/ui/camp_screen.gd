@@ -197,7 +197,7 @@ func _build_confirm() -> void:
 	h.add_theme_constant_override("separation", 20)
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(h)
-	_live.confirm_no = UiKit.button(h, "Rester au camp", Rect2(0, 0, 260, 56), _close_confirm, 24)
+	_live.confirm_no = UiKit.button(h, "Rester au camp", Rect2(0, 0, 260, 56), close_confirm, 24)
 	_live.confirm_yes = UiKit.button(h, "Aux boucliers", Rect2(0, 0, 260, 56), func() -> void: start_wave.emit(), 24)
 	_confirm.hide()
 	_confirm.resized.connect(func() -> void: _confirm.position = (Vector2(1920, 1080) - _confirm.size) * 0.5)
@@ -396,7 +396,7 @@ func _go() -> void:
 		start_wave.emit()
 
 
-func _close_confirm() -> void:
+func close_confirm() -> void:
 	_confirm.hide()
 	if input.using_pad:
 		focus_first()

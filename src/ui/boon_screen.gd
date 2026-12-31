@@ -107,8 +107,12 @@ func advance(dt: float) -> void:
 	_help.text = _why if _why_t > 0.0 else "" if locked() else ("Stick ou croix pour choisir, A pour prendre" if input.using_pad else "Clic, ou touches 1, 2, 3")
 
 
+## Vrai pendant le menu pause : les touches 1, 2, 3 ne choisissent rien.
+var frozen := false
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or frozen:
 		return
 	for i in 3:
 		if event.is_action_pressed(PlayerInput.POSTURES[i]):

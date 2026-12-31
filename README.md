@@ -22,7 +22,7 @@ G="$(tool/setup-godot.sh)"          # télécharge Godot 4.8 au premier appel
 | Percée | Espace | A |
 | Phalange, Assaut, Tortue | 1, 2, 3 | Croix gauche, haut, droite |
 | Ligne ici | E | Croix bas |
-| Javelots, Mur, Aou ! | R, F, A (Q en qwerty) | LB, RB, Y |
+| Javelots, Mur, Alala ! | R, F, A (Q en qwerty) | LB, RB, Y |
 | Pause | Échap | Start |
 | Plein écran | F11 | |
 

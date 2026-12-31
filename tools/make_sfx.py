@@ -150,9 +150,11 @@ save("line", mix(*[(k * .13 + rng.uniform(0, .03), noise(.09, 90, 700) * env(.09
 save("volley", mix(*[(rng.uniform(0, .22), noise(.34, 700, 3600) * hump(.34, .22) * rng.uniform(.3, .8)) for _ in range(16)], (0, crowd(.34, [E, A], 18, (110, 160), .04) * env(.34, .02, .14) * 1.3)), .85, 1.2)
 save("arrows", mix(*[(rng.uniform(0, .16), sweep(.06, 260, 150, "tri") * env(.06, .001, .015) * .5) for _ in range(6)], *[(.03 + rng.uniform(0, .16), noise(.42, 1400, 5200) * hump(.42, .3) * rng.uniform(.2, .5)) for _ in range(8)]), .5)
 save("land", mix((0, noise(.05, 300, 2400) * env(.05, .001, .012)), (0, sweep(.06, 300, 130, "tri") * env(.06, .001, .016) * .7)), .5)
-haou = mix((0, crowd(.95, [A, A, O, OU], 40, (92, 150), .06, lambda k: 1 + .12 * np.sin(np.pi * k)) * hump(.95, .22)), (0, sweep(.4, 95, 38) * env(.4, .001, .16) * .9),
+# « Alala », le cri de guerre grec : trois syllabes, séparées par deux creux.
+lala = 1 - .8 * sum(np.exp(-((t(.95) - c) / .035) ** 2) for c in (.27, .52))
+alala = mix((0, crowd(.95, [A, A, A, A], 40, (92, 150), .06, lambda k: 1 + .12 * np.sin(np.pi * k)) * hump(.95, .22) * lala), (0, sweep(.4, 95, 38) * env(.4, .001, .16) * .9),
            *[(rng.uniform(0, .05), bronze(rng.uniform(300, 520), .4, .4) * .10) for _ in range(8)])
-save("warcry", reverb(haou, 1.3, .35), .95, 1.7)
+save("warcry", reverb(alala, 1.3, .35), .95, 1.7)
 
 # --- Monde
 save("thunder", mix((0, noise(.12, 1200, 9000) * env(.12, .001, .03) * 1.6), (0, noise(1.3, 40, 700) * env(1.3, .004, .32) * 1.4), (.09, noise(.5, 200, 3000) * env(.5, .002, .1) * .8), (0, sweep(.6, 110, 30) * env(.6, .001, .2))), .92, 2.0)
@@ -188,7 +190,7 @@ def horn(f, d, swell=.2):
 
 
 save("wave_start", reverb(mix((0, horn(146.8, .5)), (.5, horn(146.8, .22)), (.74, horn(220, 1.3) * 1.1), (.74, horn(146.8, 1.3) * .5), (.74, sweep(.5, 90, 36) * env(.5, .001, .18) * 1.5)), 1.5, .4), .85, 1.3)
-save("wave_won", reverb(mix((0, horn(220, .22)), (.22, horn(293.7, .22)), (.44, horn(440, 1.1)), (.44, horn(293.7, 1.1) * .6), (.44, haou * .9)), 1.4, .35), .85, 1.4)
+save("wave_won", reverb(mix((0, horn(220, .22)), (.22, horn(293.7, .22)), (.44, horn(440, 1.1)), (.44, horn(293.7, 1.1) * .6), (.44, alala * .9)), 1.4, .35), .85, 1.4)
 save("defeat", reverb(mix((0, horn(146.8, .9)), (.8, horn(138.6, .9)), (1.6, horn(110, 1.9)), (1.6, horn(73.4, 1.9) * .7), (1.6, sweep(1.0, 70, 26) * env(1.0, .001, .4) * 1.6)), 1.8, .5), .8, 1.2)
 
 
