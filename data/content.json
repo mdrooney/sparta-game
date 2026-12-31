@@ -1,0 +1,51 @@
+{
+ "weapons": {
+  "spear":  {"name": "Dory, la lance", "desc": "Longue estocade qui traverse les rangs.", "shape": "line", "reach": 3.8, "width": 0.9, "damage": 1.0, "cycle": 0.42, "windup": 0.10, "push": 0.4, "start": true},
+  "sword":  {"name": "Xiphos, le glaive", "desc": "Taille large et rapide, au contact.", "shape": "arc", "reach": 2.6, "angle": 150, "damage": 0.85, "cycle": 0.32, "windup": 0.08, "push": 0.3},
+  "club":   {"name": "Massue d'Héraclès", "desc": "Lente. Tout ce qui est devant vole.", "shape": "arc", "reach": 3.2, "angle": 200, "damage": 2.1, "cycle": 0.85, "windup": 0.24, "push": 2.6},
+  "disc":   {"name": "Disque de bronze", "desc": "Ricoche entre six ennemis.", "shape": "chain", "reach": 9, "targets": 6, "bounce": 4.5, "damage": 0.8, "cycle": 0.6, "windup": 0.12, "push": 0.3},
+  "bow":    {"name": "Arc d'Apollon", "desc": "Un trait qui perce toute la colonne.", "shape": "line", "reach": 16, "width": 0.6, "damage": 0.9, "cycle": 0.7, "windup": 0.2, "push": 0.2}
+ },
+ "boons": {
+  "ares_edge":     {"name": "Tranchant d'Arès",      "desc": "Hoplites : +15 % de dégâts.", "mods": {"ally_damage": 0.15}, "max": 9, "start": true},
+  "athena_guard":  {"name": "Garde d'Athéna",        "desc": "Hoplites : +5 % de blocage.", "mods": {"ally_block": 0.05}, "max": 3, "start": true},
+  "hera_blood":    {"name": "Sang d'Héra",           "desc": "Hoplites : +15 % de vie.", "mods": {"ally_hp": 0.15}, "max": 9, "start": true},
+  "heracles_arm":  {"name": "Bras d'Héraclès",       "desc": "Roi : +30 % de dégâts.", "mods": {"king_damage": 0.3}, "max": 9, "start": true},
+  "hermes_step":   {"name": "Foulée d'Hermès",       "desc": "Roi et hoplites : +12 % de vitesse.", "mods": {"speed": 0.12}, "max": 3, "start": true},
+  "asclepius":     {"name": "Baume d'Asclépios",     "desc": "Entre les vagues, +25 % des blessures soignées gratuitement.", "mods": {"free_heal": 0.25}, "max": 2, "start": true},
+  "quiver":        {"name": "Faisceau de frêne",     "desc": "+1 volée de javelots par vague.", "mods": {"volleys": 1}, "max": 3, "start": true},
+  "merchant":      {"name": "Main de Ploutos",       "desc": "+25 % de bronze.", "mods": {"bronze": 0.25}, "max": 4, "start": true},
+  "fury":          {"name": "Souffle de Phobos",     "desc": "La Fureur monte 30 % plus vite.", "mods": {"fury": 0.3}, "max": 3, "start": true},
+  "gravedigger":   {"name": "Fossoyeur",             "desc": "+40 % de corps, et murs 30 % plus solides.", "mods": {"corpses": 0.4, "wall_hp": 0.3}, "max": 3, "start": true},
+  "relief":        {"name": "Relève des rangs",      "desc": "En phalange, le blessé du premier rang passe derrière.", "mods": {"relief": 1}, "max": 1},
+  "thorns":        {"name": "Boucliers hérissés",    "desc": "Un coup bloqué blesse l'attaquant (6 dégâts).", "mods": {"thorns": 6}, "max": 4},
+  "last_stand":    {"name": "Dernier carré",         "desc": "Jusqu'à +100 % de dégâts à mesure que les hommes tombent.", "mods": {"last_stand": 1.0}, "max": 1},
+  "zeus_spear":    {"name": "Lance de Zeus",         "desc": "8 % des coups du roi appellent la foudre.", "mods": {"king_lightning": 0.08}, "max": 3},
+  "vampire":       {"name": "Coupe de Dionysos",     "desc": "Chaque ennemi tué par le roi soigne les hommes autour (3 PV).", "mods": {"king_kill_heal": 3}, "max": 3},
+  "carapace":      {"name": "Carapace",              "desc": "La tortue avance à pleine vitesse et repousse au contact.", "mods": {"carapace": 1}, "max": 1},
+  "critical":      {"name": "Œil d'Artémis",         "desc": "Hoplites : 10 % de coups triples.", "mods": {"crit": 0.1}, "max": 3},
+  "fire_javelins": {"name": "Javelots de feu",       "desc": "Les javelots éclatent à l'impact.", "mods": {"javelin_blast": 1.4}, "max": 1},
+  "favor":         {"name": "Corne d'Amalthée",      "desc": "Deux fois plus de bonus au sol.", "mods": {"drops": 1.0}, "max": 2},
+  "masonry":       {"name": "Autel des morts",       "desc": "Trois murs sont dressés gratuitement au début de chaque vague de boss.", "mods": {"free_walls": 3}, "max": 1},
+  "echo":          {"name": "Écho du défilé",        "desc": "« Aou ! » dure 5 s de plus et étourdit deux fois plus loin.", "mods": {"warcry_time": 5, "warcry_radius": 1.0}, "max": 1}
+ },
+ "quests": [
+  {"id": "q_wave3",     "name": "Le défilé tient",        "desc": "Repousser 3 vagues dans une partie.",             "scope": "run",   "stat": "waves",         "value": 3,    "unlock": ["weapon", "sword"]},
+  {"id": "q_wave7",     "name": "Trois jours",            "desc": "Repousser 7 vagues dans une partie.",             "scope": "run",   "stat": "waves",         "value": 7,    "unlock": ["boon", "relief"]},
+  {"id": "q_wave12",    "name": "Pas un pas en arrière",  "desc": "Repousser 12 vagues dans une partie.",            "scope": "run",   "stat": "waves",         "value": 12,   "unlock": ["boon", "last_stand"]},
+  {"id": "q_king100",   "name": "Le premier d'entre eux", "desc": "Tuer 100 ennemis de la main du roi dans une partie.", "scope": "run", "stat": "king_kills",  "value": 100,  "unlock": ["boon", "vampire"]},
+  {"id": "q_king1000",   "name": "Force d'Héraclès",       "desc": "Tuer 1 000 ennemis de la main du roi, au total.", "scope": "total", "stat": "king_kills",    "value": 1000, "unlock": ["weapon", "club"]},
+  {"id": "q_parry",     "name": "Le bouclier parle",      "desc": "Réussir 10 parades dans une partie.",             "scope": "run",   "stat": "parries",       "value": 10,   "unlock": ["boon", "thorns"]},
+  {"id": "q_parryboss", "name": "Face au colosse",        "desc": "Parer un boss.",                                  "scope": "run",   "stat": "boss_parries",  "value": 1,    "unlock": ["boon", "zeus_spear"]},
+  {"id": "q_walls",     "name": "Architecte macabre",     "desc": "Dresser 10 murs de cadavres, au total.",          "scope": "total", "stat": "walls_built",   "value": 10,   "unlock": ["build", "oil"]},
+  {"id": "q_wallfight", "name": "Le mur qui monte",       "desc": "Dresser 3 murs en pleine bataille dans une partie.", "scope": "run", "stat": "walls_battle", "value": 3,    "unlock": ["boon", "masonry"]},
+  {"id": "q_jav",       "name": "À l'ombre des lances",   "desc": "Tuer 150 ennemis au javelot, au total.",          "scope": "total", "stat": "javelin_kills", "value": 150,  "unlock": ["boon", "fire_javelins"]},
+  {"id": "q_archers",   "name": "Nous combattrons à l'ombre", "desc": "Tuer 100 archers, au total.",                 "scope": "total", "stat": "kills_archer",  "value": 100,  "unlock": ["weapon", "bow"]},
+  {"id": "q_tortoise",  "name": "Pas une flèche",         "desc": "Bloquer 300 flèches dans une partie.",            "scope": "run",   "stat": "arrows_blocked","value": 300,  "unlock": ["boon", "carapace"]},
+  {"id": "q_perfect",   "name": "Tous debout",            "desc": "Finir une vague (à partir de la 2) sans perdre un homme.", "scope": "run", "stat": "perfect_waves", "value": 1, "unlock": ["weapon", "disc"]},
+  {"id": "q_elephant",  "name": "Abattre la montagne",    "desc": "Tuer un boss.",                                   "scope": "run",   "stat": "boss_kills",    "value": 1,    "unlock": ["boon", "critical"]},
+  {"id": "q_warcry",    "name": "Aou ! Aou ! Aou !",      "desc": "Pousser 8 cris de guerre dans une partie.",       "scope": "run",   "stat": "warcries",      "value": 8,    "unlock": ["boon", "echo"]},
+  {"id": "q_pickups",   "name": "Faveurs du ciel",        "desc": "Ramasser 15 bonus au sol, au total.",             "scope": "total", "stat": "pickups",       "value": 15,   "unlock": ["boon", "favor"]}
+ ],
+ "names": ["Adraste","Agathon","Agésilas","Agis","Alcamène","Alcandre","Alexandre","Alphée","Amphidamas","Anaxandre","Anaxilas","Androclès","Antalcidas","Antiphon","Archidamos","Archias","Aristodème","Aristoclès","Aristomène","Asopos","Astéropos","Bias","Brasidas","Callias","Callicratidas","Charilaos","Charmos","Chilon","Cléandre","Cléarque","Cléombrote","Cléomène","Cléonyme","Cratès","Damis","Damocrate","Démarate","Démophon","Dercylidas","Dexippe","Diénécès","Diodote","Dorieus","Dracon","Échestrate","Épitadas","Étéonice","Eucrate","Eudamidas","Eunome","Euphron","Euryanax","Eurybiade","Eurycrate","Euryloque","Eurypon","Eurytos","Évagoras","Gorgidas","Gylippe","Hégésandre","Héraclidas","Hippocrate","Hippodame","Iphiclès","Isadas","Isidas","Labotas","Lacratès","Léobotès","Léotychidas","Lichas","Lycophron","Lycurgue","Lysandre","Lysis","Mégistias","Ménarès","Méron","Mindaros","Mnasippe","Nabis","Naucleidès","Nicandre","Nicoloque","Oréste","Othryadas","Pausanias","Pédarète","Perclès","Phalanthe","Phœbidas","Pisandre","Pleistarque","Pleistoanax","Podanémos","Polydore","Polydectès","Prytanis","Sciritas","Soos","Sosthène","Sperthias","Sphodrias","Sthénélaïdas","Téleutias","Télèclos","Théopompe","Thibron","Thorax","Timocrate","Timoléon","Xénarès","Xénoclès","Zeuxidamos","Zénon"]
+}
