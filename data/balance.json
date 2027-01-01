@@ -3,7 +3,9 @@
  "ally": {"count": 300, "hp": 50, "damage": 9, "cooldown": 1.0, "windup": 0.2, "reach": 1.7, "reach_phalanx": 2.7, "speed": 4.2, "radius": 0.42,
   "shield": 100, "shield_wear": 0.55},
  "king": {"hp": 240, "speed": 6.0, "damage": 24, "aura_radius": 6, "aura_damage": 1.2, "block": 0.85, "block_speed": 0.5, "parry_window": 0.25, "parry_stun": 2.5,
-  "attack_slow": 0.6, "dash_distance": 5, "dash_time": 0.2, "dash_cooldown": 1.6, "dash_damage": 14, "dash_push": 2.2, "regen": 2.0, "succession": 2.0, "grace": 2.0},
+  "attack_slow": 0.6, "dash_distance": 5, "dash_time": 0.2, "dash_cooldown": 1.6, "dash_damage": 14, "dash_push": 2.2, "regen": 2.0, "succession": 2.0, "grace": 2.0,
+  "combo_window": 0.9, "finisher_damage": 1.8, "finisher_reach": 1.25, "finisher_push": 1.6, "riposte_window": 1.2, "riposte_damage": 3.0, "riposte_reach": 3.6, "riposte_angle": 200,
+  "charge_time": 0.8, "heavy_min": 1.4, "heavy_max": 4.5, "heavy_cooldown": 0.9, "charge_slow": 0.5, "power_level": 0.35},
  "postures": {
   "phalanx": {"block": 0.55, "block_arrow": 0.45, "damage": 1.0, "speed": 0.7, "attack": true, "chase": 0},
   "assault": {"block": 0.2, "block_arrow": 0.15, "damage": 1.5, "speed": 1.25, "attack": true, "chase": 16},
@@ -27,7 +29,10 @@
  "waves": {"budget": 225, "growth": 1.08, "growth_late": 1.08, "late_from": 14, "hp_growth": 0.04, "damage_growth": 0.03, "max_alive": 420, "duration": 52, "squad": 60, "boss_every": 5, "boss_budget": 0.65, "boss_cycle_hp": 1.9, "end_delay": 2.0},
  "drops": {"rate": 0.010, "life": 12, "radius": 1.6, "table": {"wine": 4, "rage": 2, "aegis": 1.5, "zeus": 2, "bundle": 2},
   "wine_heal": 0.4, "wine_radius": 9, "rage_time": 8, "rage_damage": 2.0, "aegis_time": 5, "zeus_targets": 12, "zeus_damage": 90},
- "camp": {"free_heal": 0.33, "free_repair": 0.33, "heal_cost": 0.12, "repair_cost": 0.05, "wood_base": 10, "wood_per_wave": 2, "reroll_cost": 25},
+ "camp": {"free_heal": 0.33, "free_repair": 0.33, "heal_cost": 0.12, "repair_cost": 0.05, "wood_base": 10, "wood_per_wave": 2, "reroll_cost": 25, "reroll_growth": 1.6, "skip_bronze": 20, "banishes": 2, "power_waves": [1, 4], "power_every": 5, "interest_cap": 100},
+ "luck": {"per_wave": 0.03, "perfect": 0.25, "devotion": 0.35},
+ "veterans": {"kills": [5, 15, 40], "bonus": 0.12},
+ "burn": {"time": 3.0, "dps": 9.0},
  "upgrades": {
   "spear":   {"name": "Lances",        "desc": "+18 % de dégâts des hoplites", "mod": "ally_damage", "step": 0.18, "cost": 60, "growth": 1.42},
   "shield":  {"name": "Boucliers",     "desc": "+4 % de blocage, boucliers 12 % plus solides", "mod": "ally_block", "step": 0.04, "cost": 90, "growth": 1.5, "max": 5},

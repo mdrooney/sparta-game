@@ -29,11 +29,21 @@ Le roi est l'un des 300. Il se bat, ses hommes à moins de 6 u frappent 20 % plu
 | Action | Clavier-souris | Manette | Effet |
 |---|---|---|---|
 | Bouger | ZQSD / WASD / flèches | Stick gauche | 6 u/s |
-| Frapper (maintenir) | Clic gauche | RT / X | selon l'arme |
+| Frapper (maintenir) | Clic gauche | X | enchaînement de trois coups selon l'arme |
 | Bouclier (maintenir) | Clic droit | LT / B | −85 % de face, vitesse ×0,5. Levé moins de 0,25 s avant l'impact : **parade**, aucun dégât, l'attaquant est étourdi (boss compris) |
 | Percée | Espace | A | ruée de 5 u, repousse et blesse |
 
-Armes : lance (départ), glaive, massue, disque, arc. Les quatre dernières se débloquent.
+| Frappe chargée (maintenir, relâcher) | Maj | RT | jusqu'à 0,8 s de charge ; une forme propre à chaque arme |
+| Pouvoirs 1 et 2 | C, V (ou boutons latéraux) | L3, R3 | selon les pouvoirs choisis |
+
+- **Enchaînement** : trois coups ; le troisième, le *coup de grâce*, frappe plus fort, plus large et repousse. 0,9 s sans frapper le remet à zéro.
+- **Riposte** : pendant 1,2 s après une parade, le coup suivant est une riposte large, à dégâts ×3.
+- **Armes** : lance (départ), glaive, massue, disque, arc. Les quatre dernières se débloquent. Frappe chargée : lance = fente
+  qui traverse, glaive = tour complet, massue = séisme qui étourdit, disque = douze ricochets, arc = éventail de cinq traits.
+- **Pouvoirs** : deux emplacements, chacun avec son temps de recharge. On en choisit un après la vague 1, un après la vague 4,
+  puis aux vagues 9, 14, 19… on améliore ou on échange. Coup de bouclier (cône qui étourdit), Lance de Léonidas (trait qui
+  perce tout le défilé), Bond (saut et onde de choc), Garde royale (les hommes autour frappent ×2 et se soignent), Tourbillon
+  (le roi tournoie en marchant), Étendard (zone où la troupe bloque mieux et récupère).
 
 ## 3. Les ordres
 
@@ -84,7 +94,7 @@ son escorte et tombe en 25 à 45 s une fois au contact, sous les coups d'une tro
 - **Bronze** : à chaque mort ennemie. **Bois** : à chaque vague. **Corps** : un par ennemi tué, conservés d'une vague à l'autre.
 - **Bonus au sol** (≈ 1 % des morts, 12 s, le roi doit les ramasser) : Vin (soigne autour), Rage d'Arès (dégâts ×2, 8 s),
   Égide (invulnérables 5 s), Foudre (frappe 12 ennemis), Faisceau (une volée de javelots).
-- **Après chaque vague** : une **faveur des dieux** parmi trois, puis le camp :
+- **Après chaque vague** : une **faveur des dieux** parmi trois (§5 bis), puis le camp :
   - soigner les blessés, réparer les boucliers (0,12 bronze par point de vie, 0,05 par point de bouclier ; un tiers est rendu
     gratuitement). Une vague dure coûte ainsi 20 à 50 % du bronze en caisse : on choisit entre soigner et améliorer ;
   - améliorer lances, boucliers, cuirasses, javelots, arme du roi (sans plafond, sauf les boucliers : 5 niveaux ; coût croissant) ;
@@ -93,6 +103,41 @@ son escorte et tombe en 25 à 45 s une fois au contact, sous les coups d'une tro
 
 **Murs** : les ennemis les contournent par une brèche proche, sinon les abattent ; les hoplites frappent et passent par-dessus.
 Barrer deux tiers du défilé crée donc un goulet. Un boss ne contourne pas : il piétine un mur neuf en deux secondes.
+
+## 5 bis. Faveurs, raretés et serments (le « build »)
+
+- **Rareté** tirée pour chaque carte : Commune (×1), Rare (×1,6), Épique (×2,4), Divine (×4). La **chance** monte avec les vagues,
+  après une vague sans perte et avec les faveurs d'Hermès. Une vague de boss garantit au moins une carte Rare.
+- **Tout se cumule, sans limite de nombre.** Les effets qui casseraient le jeu ont un rendement décroissant (blocage, critique,
+  vitesse, recharge), jamais un mur invisible : le texte donne toujours la valeur ajoutée.
+- **Six dieux.** Chaque faveur appartient à un dieu et vaut 1 point (Épique 2, Divine 3). À **3, 6 et 10 points**, un **serment**
+  s'active et change la façon de jouer :
+
+| Dieu | Style | 3 | 6 | 10 |
+|---|---|---|---|---|
+| Arès | l'assaut | l'assaut bloque mieux | critiques et Fureur | pendant Alala, −60 % de dégâts reçus |
+| Athéna | la muraille | boucliers hérissés | boucliers qui se réparent en combat | la tortue frappe |
+| Zeus | le roi | pouvoirs plus rapides | le coup de grâce appelle la foudre | un pouvoir peut se recharger aussitôt |
+| Héphaïstos | feu et javelots | les coups enflamment | une volée revient avec le temps | le feu se propage |
+| Hadès | corps et murs | plus de corps | les murs blessent | deux murs offerts à chaque vague |
+| Hermès | fortune | chance | une quatrième carte | deux faveurs par vague |
+
+- **Aider le hasard** : relance payante (prix croissant dans la vague), deux **bannissements** par partie (la faveur ne reviendra plus).
+  Un dieu déjà servi a un peu plus de chances de se représenter.
+
+## 5 ter. Vétérans et champion de la vague
+
+- Les ennemis tués par chaque homme sont comptés. À 5, 15 et 40 tués, il gagne un **galon** : +12 % de dégâts et de vie chacun.
+- **À la fin de chaque vague, un podium montre les trois meilleurs tueurs**, avec leur nom ; le premier (hors roi) reçoit une couronne
+  de laurier, visible au combat, qui vaut un galon de plus. La fin de partie montre le meilleur des 300.
+
+## 5 quater. Mode spectateurs
+
+- Le joueur entre le nom de sa chaîne Twitch. Le jeu **lit** le chat de façon anonyme : ni compte, ni mot de passe, ni clé.
+- Un spectateur écrit `!300` : il donne son nom à un hoplite vivant et sans spectateur. Son nom flotte au-dessus de lui ; sa mort, ses
+  galons et son rang au podium sont annoncés. S'il meurt, il peut se réengager à la vague suivante, tant qu'il reste des hommes libres.
+- Sans Twitch : une liste de noms collée ou tapée à la main donne le même effet.
+- Les noms ne sont ni enregistrés ni envoyés nulle part. Le joueur peut retirer un nom et tout masquer d'une touche.
 
 ## 6. Exploits (progression entre les parties)
 

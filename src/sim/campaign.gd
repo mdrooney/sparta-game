@@ -13,10 +13,21 @@ var bronze := 0.0
 var wood := 0.0
 var levels := {}                  ## amélioration → niveau
 var boons := {}                   ## faveur → nombre
-var offer: Array[String] = []     ## faveurs proposées
+var boon_totals := {}             ## faveur → valeurs cumulées par modificateur
+var points := {}                  ## dieu → points
+var oaths: Array[Dictionary] = [] ## serments actifs : {god, tier (0..2)}
+var new_oaths: Array[Dictionary] = [] ## file à annoncer ; l'interface la vide
+var banned := {}                  ## faveurs bannies pour la partie
+var banishes := 0
+var offer: Array[String] = []     ## identifiants proposés (faveurs ou pouvoirs)
+var offer_rarity: Array[int] = [] ## rareté de chaque carte, 0..3
+var offer_kind := "boon"          ## "boon" ou "power"
+var picks_left := 0               ## choix restants après celui-ci, pouvoir compris
+var rerolls := 0                  ## relances depuis le début du choix
 ## Par vague terminée ou perdue : {wave, kills, losses, time}
 var history: Array[Dictionary] = []
-## Bilan du retour au camp : {wave, losses, kills, bronze, wood, healed, repaired}
+## Bilan du retour au camp : {wave, losses, kills, wood, healed, repaired, interest, king_kills,
+##   podium: [{id, kills, total, veteran, alive, champion}]}
 var report := {}
 var unlocked_now: Array[Dictionary] = [] ## exploits réalisés pendant cette partie
 var new_unlocks: Array[Dictionary] = []  ## file à annoncer ; l'interface la vide
@@ -33,6 +44,7 @@ func _init(data_: GameData, profile_: Profile, seed_: int, weapon := "spear") ->
 	sim = BattleSim.new(data, seed_)
 	sim.weapon = weapon
 	wood = data.bal.camp.wood_base
+	banishes = data.bal.camp.banishes
 	for id: String in data.bal.upgrades:
 		levels[id] = 0
 
@@ -61,11 +73,18 @@ func start_wave() -> void:
 		return
 	wave += 1
 	_kills_before = sim.stats.get("kills", 0.0)
-	if sim.is_boss_wave(wave):
-		for k in int(sim.mod("free_walls")):
-			sim.add_build("wall", sim.line_x + 5.0, 4.0 + 8.0 * k, 0.0, true)
+	_raise_free_walls(int(sim.mod("free_walls_each")) + (int(sim.mod("free_walls")) if sim.is_boss_wave(wave) else 0))
 	sim.start_wave(wave)
 	phase = Phase.BATTLE
+
+
+## Murs offerts : là où il reste de la place devant la ligne.
+func _raise_free_walls(n: int) -> void:
+	for ahead: float in [3.0, 6.0, 9.0]:
+		for y: float in [4.0, 20.0, 12.0]:
+			if n > 0 and spot_free("wall", sim.line_x + ahead, y):
+				sim.add_build("wall", sim.line_x + ahead, y, 0.0, true)
+				n -= 1
 
 
 func _win_wave() -> void:
@@ -75,6 +94,7 @@ func _win_wave() -> void:
 	var c: Dictionary = data.bal.camp
 	var kills: float = sim.stats.get("kills", 0.0) - _kills_before
 	_log_wave()
+	var champions := _crown_champion()
 	sim.end_wave()
 	var wood_gain: float = c.wood_base + c.wood_per_wave * wave
 	wood += wood_gain
@@ -89,11 +109,45 @@ func _win_wave() -> void:
 			var s: float = maxf(sim.shield_max() - sim.shield[i], 0.0) * float(c.free_repair)
 			sim.shield[i] += s
 			repaired += s
-	report = {"wave": wave, "losses": sim.wave_losses, "kills": int(kills), "wood": wood_gain, "healed": healed, "repaired": repaired}
+	var interest: float = minf(bronze * sim.mod("interest"), float(c.interest_cap) * int(boons.get("interest", 0)))
+	bronze += interest
+	report = {"podium": champions, "king_kills": sim.wave_kills(sim.king), "interest": interest, "wave": wave, "losses": sim.wave_losses, "kills": int(kills), "wood": wood_gain, "healed": healed, "repaired": repaired}
 	_check_quests()
 	profile.save() # une fermeture brutale ne perd que la vague en cours
-	_roll_offer()
-	phase = Phase.BOON if not offer.is_empty() else Phase.CAMP
+	picks_left = 1 + int(sim.mod("extra_pick"))
+	offer_kind = "boon"
+	if _is_power_wave(wave):
+		offer_kind = "power"
+		picks_left += 1
+	rerolls = 0
+	_next_offer()
+
+
+func _is_power_wave(n: int) -> bool:
+	var first: Array = data.bal.camp.power_waves
+	return first.has(float(n)) or (n > int(first[-1]) and (n - int(first[-1])) % int(data.bal.camp.power_every) == 0)
+
+
+## Podium de la vague ; le meilleur survivant reçoit une couronne.
+func _crown_champion() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var champion := -1
+	for i in sim.podium():
+		if champion < 0 and sim.alive[i]:
+			champion = i
+			sim.crown_champion(i)
+			sim.add_stat("champions")
+		out.append({"id": i, "kills": sim.wave_kills(i), "total": sim.kills[i], "veteran": sim.veteran(i), "alive": sim.alive[i] == 1, "champion": i == champion})
+	return out
+
+
+## Homme (roi compris) qui a le plus tué dans la partie.
+func best_soldier() -> int:
+	var best := 0
+	for i in BattleSim.FOE:
+		if sim.kills[i] > sim.kills[best]:
+			best = i
+	return best
 
 
 func _log_wave() -> void:
@@ -126,39 +180,228 @@ func score() -> int:
 func _boon_pool() -> Array[String]:
 	var out: Array[String] = []
 	for id: String in data.content.boons:
-		var b: Dictionary = data.content.boons[id]
-		if profile.is_unlocked("boon", id) and int(boons.get(id, 0)) < int(b.max):
+		if profile.is_unlocked("boon", id) and not banned.has(id):
 			out.append(id)
 	return out
 
 
+func luck() -> float:
+	var l: Dictionary = data.bal.luck
+	return sim.mod("luck") + float(l.per_wave) * wave + (float(l.perfect) if int(report.get("losses", 1)) == 0 else 0.0)
+
+
+## Rareté au hasard ; la chance gonfle surtout les plus hautes.
+func _roll_rarity(at_least := 0) -> int:
+	var w: PackedFloat32Array = []
+	var sum := 0.0
+	for k in data.content.rarities.size():
+		var v: float = data.content.rarities[k].weight * (1.0 + luck() * k) if k >= at_least else 0.0
+		w.append(v)
+		sum += v
+	var r := sim.rng.randf() * sum
+	for k in w.size():
+		r -= w[k]
+		if r < 0.0 and w[k] > 0.0:
+			return k
+	return at_least
+
+
 func _roll_offer() -> void:
-	var pool := _boon_pool()
 	offer.clear()
-	while offer.size() < 3 and not pool.is_empty():
-		var at := sim.rng.randi_range(0, pool.size() - 1)
+	offer_rarity.clear()
+	if offer_kind == "power":
+		_roll_powers()
+		return
+	var pool := _boon_pool()
+	var n := 3 + int(sim.mod("extra_card"))
+	while offer.size() < n and not pool.is_empty():
+		# Un dieu déjà servi se représente un peu plus souvent.
+		var sum := 0.0
+		for id in pool:
+			sum += _devotion(id)
+		var r := sim.rng.randf() * sum
+		var at := pool.size() - 1
+		for k in pool.size():
+			r -= _devotion(pool[k])
+			if r < 0.0:
+				at = k
+				break
 		offer.append(pool[at])
+		offer_rarity.append(_roll_rarity(1 if offer.size() == 1 and sim.is_boss_wave(wave) else 0))
 		pool.remove_at(at)
 
 
+func _devotion(id: String) -> float:
+	return 1.0 + float(data.bal.luck.devotion) * minf(points.get(data.content.boons[id].god, 0), 6.0) / 3.0
+
+
+## Un pouvoir neuf tant qu'un emplacement est libre ; ensuite, améliorer l'un des deux ou en échanger un.
+func _roll_powers() -> void:
+	var fresh: Array[String] = []
+	for id: String in data.content.powers:
+		if profile.is_unlocked("power", id) and power_level(id) == 0:
+			fresh.append(id)
+	if sim.powers.size() >= 2:
+		for p in sim.powers:
+			offer.append(p.id)
+	while offer.size() < 3 and not fresh.is_empty():
+		offer.append(fresh.pop_at(sim.rng.randi_range(0, fresh.size() - 1)))
+	for _id in offer:
+		offer_rarity.append(_roll_rarity())
+
+
+func power_level(id: String) -> int:
+	for p in sim.powers:
+		if p.id == id:
+			return p.level
+	return 0
+
+
+func reroll_cost() -> int:
+	return int(round(data.bal.camp.reroll_cost * pow(data.bal.camp.reroll_growth, rerolls)))
+
+
 func reroll() -> bool:
-	if phase != Phase.BOON or bronze < float(data.bal.camp.reroll_cost):
+	if phase != Phase.BOON or bronze < reroll_cost():
 		return false
-	bronze -= data.bal.camp.reroll_cost
+	bronze -= reroll_cost()
+	rerolls += 1
 	_roll_offer()
 	return true
 
 
-func take_boon(id: String) -> bool:
-	if phase != Phase.BOON or not offer.has(id):
+## Une faveur bannie ne reviendra plus de la partie ; une autre prend sa place.
+func banish(id: String) -> bool:
+	var at := offer.find(id)
+	if phase != Phase.BOON or offer_kind != "boon" or at < 0 or banishes <= 0:
 		return false
-	boons[id] = int(boons.get(id, 0)) + 1
-	var m: Dictionary = data.content.boons[id].mods
-	for key: String in m:
-		_add_mod(key, m[key])
-	offer.clear()
-	phase = Phase.CAMP
+	var pool := _boon_pool().filter(func(b: String) -> bool: return not offer.has(b))
+	if pool.is_empty():
+		return false
+	banishes -= 1
+	banned[id] = true
+	offer[at] = pool[sim.rng.randi_range(0, pool.size() - 1)]
+	offer_rarity[at] = _roll_rarity()
 	return true
+
+
+## Ne rien prendre : un peu de bronze à la place.
+func skip_offer() -> bool:
+	if phase != Phase.BOON:
+		return false
+	bronze += data.bal.camp.skip_bronze
+	_picked(-1)
+	return true
+
+
+## Prend une carte (faveur ou pouvoir). Avec deux pouvoirs, un nouveau remplace l'emplacement `slot`.
+func take_boon(id: String, slot := 0) -> bool:
+	var at := offer.find(id)
+	if phase != Phase.BOON or at < 0:
+		return false
+	var rarity := offer_rarity[at] if at < offer_rarity.size() else 0
+	if offer_kind == "power":
+		_take_power(id, int(data.content.rarities[rarity].levels), slot)
+	else:
+		var b: Dictionary = data.content.boons[id]
+		boons[id] = int(boons.get(id, 0)) + 1
+		var sums: Dictionary = boon_totals.get_or_add(id, {})
+		for key: String in b.mods:
+			var v := boon_value(id, key, rarity)
+			sums[key] = sums.get(key, 0.0) + v
+			_add_mod(key, v)
+		if rarity == 3:
+			sim.add_stat("divine_boons")
+		_add_points(b.god, int(data.content.rarities[rarity].points))
+	_picked(at)
+	return true
+
+
+func _take_power(id: String, levels_: int, slot: int) -> void:
+	for p in sim.powers:
+		if p.id == id:
+			p.level += levels_
+			return
+	var fresh := {"id": id, "level": levels_, "cool": 0.0, "total": 1.0}
+	if sim.powers.size() < 2:
+		sim.powers.append(fresh)
+	else:
+		# L'échange garde la moitié des niveaux de l'ancien.
+		fresh.level += sim.powers[clampi(slot, 0, 1)].level / 2
+		sim.powers[clampi(slot, 0, 1)] = fresh
+
+
+func _picked(at: int) -> void:
+	var was_power := offer_kind == "power"
+	offer_kind = "boon"
+	picks_left -= 1
+	rerolls = 0
+	if picks_left > 0 and not was_power and at >= 0:
+		# Deuxième faveur : on choisit parmi les cartes restantes.
+		offer.remove_at(at)
+		if at < offer_rarity.size():
+			offer_rarity.remove_at(at)
+		if not offer.is_empty():
+			return
+	if picks_left > 0 and was_power:
+		_next_offer()
+		return
+	offer.clear()
+	offer_rarity.clear()
+	phase = Phase.CAMP
+
+
+func _next_offer() -> void:
+	phase = Phase.BOON
+	_roll_offer()
+	if offer.is_empty():
+		_picked(-1)
+
+
+func _add_points(god: String, n: int) -> void:
+	var before := int(points.get(god, 0))
+	points[god] = before + n
+	var tiers: Array = data.content.gods[god].oaths
+	for t in tiers.size():
+		if before < int(tiers[t].at) and points[god] >= int(tiers[t].at):
+			for key: String in tiers[t].mods:
+				_add_mod(key, tiers[t].mods[key])
+			var o := {"god": god, "tier": t}
+			oaths.append(o)
+			new_oaths.append(o)
+			sim.add_stat("oaths")
+			if t == tiers.size() - 1:
+				sim.add_stat("grand_oaths")
+
+
+## Valeur d'un effet à une rareté donnée.
+func boon_value(id: String, key: String, rarity: int) -> float:
+	var v: Variant = data.content.boons[id].mods[key]
+	return float(v[rarity]) if v is Array else float(v) * float(data.content.rarities[rarity].mul)
+
+
+## Texte de la carte, chiffres compris.
+func boon_text(id: String, rarity: int) -> String:
+	return _fill(id, func(key: String) -> float: return boon_value(id, key, rarity))
+
+
+## Texte du cumul actuel.
+func boon_total_text(id: String) -> String:
+	var sums: Dictionary = boon_totals.get(id, {})
+	return _fill(id, func(key: String) -> float: return sums.get(key, 0.0))
+
+
+func _fill(id: String, value: Callable) -> String:
+	var out: String = data.content.boons[id].desc
+	for key: String in data.content.boons[id].mods:
+		var v: float = value.call(key)
+		out = out.replace("{%s%%}" % key, _number(v * 100.0) + " %").replace("{%s}" % key, _number(v))
+	return out
+
+
+static func _number(v: float) -> String:
+	var s := "%.1f" % v if absf(v) < 10.0 else "%.0f" % v
+	return s.trim_suffix(".0").replace(".", ",")
 
 
 func _add_mod(key: String, value: float) -> void:
@@ -174,10 +417,9 @@ func _add_mod(key: String, value: float) -> void:
 
 ## Un maximum relevé donne la vie correspondante aux vivants.
 func _refresh_hp() -> void:
-	var hp: float = data.bal.ally.hp * (1.0 + sim.mod("ally_hp")) * (1.0 + sim.mod("ally_hp_upgrade"))
 	for i in BattleSim.FOE:
 		if sim.alive[i]:
-			var top := sim._king_max_hp() if i == sim.king else hp
+			var top := sim._king_max_hp() if i == sim.king else sim.ally_max_hp(i)
 			sim.hp[i] += maxf(top - sim.max_hp[i], 0.0)
 			sim.max_hp[i] = top
 

@@ -55,25 +55,26 @@ func test_upgrades_keep_their_word() -> void:
 
 
 func test_boons_keep_their_word() -> void:
+	var b: Dictionary = data.content.boons
 	var base := _troop_damage(func(_c: Campaign) -> void: pass)
-	near(_troop_damage(func(c: Campaign) -> void: _boon(c, "ares_edge")) / base, 1.15, 0.03, "Tranchant d'Arès")
-	# 12 % de coups triples : hasard, donc mesure plus longue.
-	near(_troop_damage(func(c: Campaign) -> void: _boon(c, "critical"), 40.0) / base * 6.0 / 40.0, 1.24, 0.07, "Œil d'Artémis")
+	near(_troop_damage(func(c: Campaign) -> void: _boon(c, "ares_edge")) / base, 1.0 + b.ares_edge.mods.ally_damage, 0.03, "Tranchant d'Arès")
+	# Coups triples : hasard, donc mesure plus longue.
+	near(_troop_damage(func(c: Campaign) -> void: _boon(c, "critical"), 40.0) / base * 6.0 / 40.0, 1.0 + 2.0 * b.critical.mods.crit, 0.07, "Œil d'Artémis")
 	var c := new_run()
 	_boon(c, "fury")
 	c.sim._gain_fury(10.0)
-	near(c.sim.fury, 13.0, 0.001, "Souffle de Phobos")
+	near(c.sim.fury, 10.0 * (1.0 + b.fury.mods.fury), 0.001, "Souffle de Phobos")
 	_boon(c, "gravedigger")
 	kill(c.sim, _dummy(c.sim, "levy", Vector2(50, 12)))
-	near(c.sim.corpses, 1.4, 0.001, "Fossoyeur : corps")
+	near(c.sim.corpses, 1.0 + b.gravedigger.mods.corpses, 0.001, "Fossoyeur : corps")
 	c.sim.add_build("wall", 40.0, 12.0, 0.0, true)
-	near(c.sim.builds[0].hp, data.bal.builds.wall.hp * 1.3, 0.01, "Fossoyeur : murs")
+	near(c.sim.builds[0].hp, data.bal.builds.wall.hp * (1.0 + b.gravedigger.mods.wall_hp), 0.01, "Fossoyeur : murs")
 	_boon(c, "echo")
 	c.sim.fury = 100.0
-	var far := c.sim.spawn(type_of(c.sim, "levy"), c.sim.x[0] + 19.0, 12.0)
+	var far := c.sim.spawn(type_of(c.sim, "levy"), c.sim.x[0] + data.bal.warcry.radius * (1.0 + b.echo.mods.warcry_radius) - 0.5, 12.0)
 	c.sim._warcry()
-	near(c.sim.warcry_time, data.bal.warcry.duration + 5.0, 0.001, "Écho : durée")
-	check(c.sim.stun[far] > 0.0, "Écho : rayon doublé")
+	near(c.sim.warcry_time, data.bal.warcry.duration + b.echo.mods.warcry_time, 0.001, "Écho : durée")
+	check(c.sim.stun[far] > 0.0, "Écho : portée")
 	_boon(c, "quiver")
 	c.sim.start_wave(1)
 	check(c.sim.volleys == int(data.bal.javelins.volleys) + 1, "Faisceau de frêne")

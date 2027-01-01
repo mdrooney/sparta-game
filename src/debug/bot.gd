@@ -3,9 +3,6 @@ class_name Bot
 extends RefCounted
 
 const HOME := 26.0                 ## où il tient la ligne
-## Ordre de préférence du bot adroit ; le bot moyen choisit au hasard.
-const TASTE: Array[String] = ["ares_edge", "relief", "critical", "hera_blood", "athena_guard", "last_stand", "fire_javelins", "echo", "asclepius", "fury", "vampire"]
-
 var style := "average"
 var input := BattleInput.new()
 var _rng := RandomNumberGenerator.new()
@@ -23,6 +20,7 @@ func act(c: Campaign) -> BattleInput:
 	input.clear_edges()
 	input.attack = false
 	input.block = false
+	input.heavy = false
 	input.move = Vector2.ZERO
 	if style == "idle" or s.king_down > 0.0:
 		return input
@@ -51,7 +49,15 @@ func act(c: Campaign) -> BattleInput:
 		input.wall = absf(p.x - post.x) < 0.6 and absf(p.y - post.y) < 1.5 and s.tick % 15 == 0
 	if e >= 0:
 		input.aim = Vector2(s.x[e], s.y[e]) - p
-		input.attack = input.aim.length() < float(weapon.reach) + 0.6
+		var gap := input.aim.length()
+		input.attack = gap < float(weapon.reach) + 0.6
+		_powers(s, good)
+		# Frappe chargée quand la foule est dense : l'adroit l'utilise, le moyen de temps en temps.
+		if s.king_charge > 0.0:
+			input.heavy = s.king_charge < 0.79
+			input.attack = false
+		elif s.king_cool <= 0.0 and s.king_combo == 0 and s._foes_in(p.x, p.y, 4.0).size() >= (6 if good else 10) and (good or _rng.randf() < 0.2):
+			input.heavy = true
 	var to := post - p
 	input.move = to.limit_length(1.0) if to.length() > 0.4 else Vector2.ZERO
 	# Parer ce qui est annoncé sur soi ; le bot moyen réagit une fois sur trois.
@@ -108,6 +114,19 @@ func act(c: Campaign) -> BattleInput:
 	return input
 
 
+## Pouvoirs : dès qu'ils servent à quelque chose.
+func _powers(s: BattleSim, good: bool) -> void:
+	if not s.active or s.tick % (6 if good else 40) != 0:
+		return
+	var near := s._foes_in(s.x[s.king], s.y[s.king], 5.0).size()
+	for k in s.powers.size():
+		if s.powers[k].cool <= 0.0 and near >= (8 if good else 5):
+			if s.powers[k].id == "leap" and good and near < 14:
+				continue
+			input.set("power%d" % (k + 1), true)
+			return
+
+
 ## Ennemis à moins de `reach` devant la ligne.
 func _touching(s: BattleSim, reach: float) -> int:
 	var n := 0
@@ -147,8 +166,8 @@ func _count(s: BattleSim, kind: String) -> int:
 
 ## Décisions entre les vagues.
 func camp(c: Campaign) -> void:
-	if c.phase == Campaign.Phase.BOON:
-		c.take_boon(_pick(c))
+	while c.phase == Campaign.Phase.BOON:
+		c.take_boon(_pick(c), _rng.randi_range(0, 1))
 	if c.phase != Campaign.Phase.CAMP:
 		return
 	if style != "idle":
@@ -170,12 +189,22 @@ func camp(c: Campaign) -> void:
 	c.start_wave()
 
 
+## L'adroit suit un dieu et prend les cartes rares ; le moyen prend la plus rare une fois sur deux, sinon au hasard.
 func _pick(c: Campaign) -> String:
-	if style == "good":
-		for id in TASTE:
-			if c.offer.has(id):
-				return id
-	return c.offer[_rng.randi_range(0, c.offer.size() - 1)]
+	var best := _rng.randi_range(0, c.offer.size() - 1)
+	if style == "good" or (style == "average" and _rng.randf() < 0.5):
+		var top := -1.0
+		for k in c.offer.size():
+			var v := float(c.data.content.rarities[c.offer_rarity[k]].mul)
+			if style == "good":
+				if c.offer_kind == "power":
+					v += 1.0 if c.power_level(c.offer[k]) > 0 else 0.0
+				else:
+					v += 0.25 * float(c.points.get(c.data.content.boons[c.offer[k]].god, 0))
+			if v > top:
+				top = v
+				best = k
+	return c.offer[best]
 
 
 func _price(c: Campaign, id: String) -> float:

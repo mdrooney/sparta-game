@@ -17,7 +17,7 @@ enum Ev {
 	BLOCK,        ## i
 	DEATH,        ## i, type (-1 allié), x, y, direction x du coup, était le roi (bool)
 	SHIELD_BREAK, ## i
-	SWING,        ## i (le roi seulement), arme, visée Vector2
+	SWING,        ## i (le roi seulement), arme, visée Vector2, genre ("hit1", "hit2", "finish", "riposte", "heavy"), force 0..1
 	DASH,         ## i
 	PARRY,        ## i du roi, source
 	NEW_KING,     ## i
@@ -25,7 +25,7 @@ enum Ev {
 	LINE,         ## x
 	JAVELINS,     ## nombre lancé
 	WARCRY,       ## x, y, rayon
-	DENIED,       ## action refusée : "javelins", "wall", "warcry", "king" (roi à terre)
+	DENIED,       ## action refusée : "javelins", "wall", "warcry", "king" (roi à terre), "power1", "power2"
 	SHOT_LAND,    ## x, y, genre, équipe
 	BLAST,        ## x, y, rayon, genre ("fire", "slam", "zeus", "lightning", "javelin")
 	SPAWN_BOSS,   ## i, type
@@ -39,6 +39,9 @@ enum Ev {
 	LEAP,         ## i
 	CHAIN,        ## PackedVector2Array des points du ricochet
 	SHOOT,        ## genre, équipe, x, y du tireur
+	POWER,        ## pouvoir, x, y, visée Vector2, rayon ou portée
+	RANK_UP,      ## i, nouveau galon (1..3)
+	IGNITE,       ## i
 }
 
 enum { SHOT_ARROW, SHOT_JAVELIN, SHOT_POT }
@@ -106,6 +109,20 @@ var king_dash := 0.0
 var king_dash_dir := Vector2.RIGHT
 var king_dash_cool := 0.0
 var king_grace := 0.0
+var king_combo := 0                ## prochain coup de l'enchaînement : 0, 1, 2 (coup de grâce)
+var king_combo_time := 0.0         ## temps restant pour continuer l'enchaînement
+var king_charge := 0.0             ## > 0 : frappe chargée en préparation (secondes)
+var king_riposte := 0.0            ## > 0 : la prochaine frappe est une riposte
+var king_spin := 0.0               ## > 0 : tourbillon en cours
+var king_leap := 0.0               ## > 0 : bond en cours
+## Pouvoirs du roi, deux au plus : {id, level, cool, total}
+var powers: Array[Dictionary] = []
+## Étendard planté : {} ou {x, y, r, t}
+var banner := {}
+var _strike := ""                  ## genre du coup en préparation
+var _strike_force := 0.0
+var _leap_level := 1
+var _dash_speed := 0.0
 var _dash_hit := {}
 var _dash_buffer := 0.0
 
@@ -123,6 +140,12 @@ var volleys := 2
 var javelin_cool := 0.0
 var corpses := 0.0
 var fallen: Array[Dictionary] = [] ## {id, wave, king}
+var galons := PackedByteArray()    ## 0..3 par homme, selon ses tués
+var laurels := PackedByteArray()   ## couronnes de champion de vague ; chacune vaut un galon
+var guard := PackedFloat32Array()  ## > 0 : sous Garde royale (secondes restantes)
+var burn := PackedFloat32Array()   ## > 0 : en flammes (secondes restantes), ennemis seulement
+var _kills_before := PackedInt32Array()
+var _volley_clock := 0.0
 
 # --- Projectiles ---
 var shot_n := 0
@@ -195,7 +218,7 @@ func _init(data_: GameData, seed_: int) -> void:
 		_e_wind.append(d.windup)
 		_e_mass.append(d.mass)
 		_e_ai.append(d.get("ai", "melee"))
-	for a: PackedFloat32Array in [x, y, px, py, hp, max_hp, shield, cool, wind, stun, air, _vx, _vy, _goal_y]:
+	for a: PackedFloat32Array in [x, y, px, py, hp, max_hp, shield, cool, wind, stun, air, _vx, _vy, _goal_y, burn]:
 		a.resize(CAP)
 	for a: PackedInt32Array in [type, target, face, hit_tick, atk_tick, kills, _uid, _next, rank, row_of, ammo]:
 		a.resize(CAP)
@@ -211,12 +234,67 @@ func _init(data_: GameData, seed_: int) -> void:
 	_gh = int(ceil(_depth / CELL)) + 1
 	_head.resize(_gw * _gh)
 	_jam.resize(FOE)
+	guard.resize(FOE)
+	galons.resize(FOE)
+	laurels.resize(FOE)
+	_kills_before.resize(FOE)
 	_head.fill(-1)
 	_muster()
 
 
 func mod(key: String) -> float:
 	return mods.get(key, 0.0)
+
+
+## Rendement décroissant : plein effet jusqu'à `knee`, puis tend vers `knee + room` sans jamais s'arrêter.
+func soft(key: String, knee: float, room: float) -> float:
+	var v := mod(key)
+	return v if v <= knee else knee + room * (1.0 - exp(-(v - knee) / room))
+
+
+func block_bonus() -> float:
+	return soft("ally_block", 0.15, 0.2) + mod("ally_block_upgrade")
+
+
+## Galons d'un homme, couronnes comprises.
+func veteran(i: int) -> int:
+	return galons[i] + laurels[i]
+
+
+func ally_max_hp(i: int) -> float:
+	return bal.ally.hp * (1.0 + mod("ally_hp")) * (1.0 + mod("ally_hp_upgrade")) * (1.0 + float(bal.veterans.bonus) * veteran(i))
+
+
+## Ennemis tués par un homme depuis le début de la vague.
+func wave_kills(i: int) -> int:
+	return kills[i] - _kills_before[i]
+
+
+## Meilleurs tueurs de la vague, roi exclu, morts compris.
+func podium(n := 3) -> PackedInt32Array:
+	var out: PackedInt32Array = []
+	for i in FOE:
+		if i == king or wave_kills(i) <= 0:
+			continue
+		var at := out.size()
+		while at > 0 and wave_kills(out[at - 1]) < wave_kills(i):
+			at -= 1
+		if at < n:
+			out.insert(at, i)
+			if out.size() > n:
+				out.resize(n)
+	return out
+
+
+func crown_champion(i: int) -> void:
+	laurels[i] += 1
+	_promote_hp(i)
+
+
+func _promote_hp(i: int) -> void:
+	var top := ally_max_hp(i)
+	hp[i] += maxf(top - max_hp[i], 0.0)
+	max_hp[i] = top
 
 
 func add_stat(key: String, n := 1.0) -> void:
@@ -332,6 +410,9 @@ func _relief() -> void:
 		var file := rows[r]
 		if file.size() < 2:
 			continue
+		for k in range(1, file.size()):
+			var w := file[k]
+			hp[w] = minf(hp[w] + mod("relief") * 0.5, max_hp[w])
 		var a := file[0]
 		var b := file[1]
 		if hp[a] < max_hp[a] * 0.45 and hp[b] > hp[a] * 1.5:
@@ -401,6 +482,10 @@ func start_wave(n: int) -> void:
 	wave_losses = 0
 	_end_timer = 0.0
 	volleys = int(bal.javelins.volleys) + int(mod("volleys"))
+	_kills_before = kills.slice(0, FOE)
+	_volley_clock = 0.0
+	for p in powers:
+		p.cool = 0.0
 	javelin_cool = 0.0
 	var w: Dictionary = bal.waves
 	var over := maxi(n - 15, 0)
@@ -472,6 +557,7 @@ func spawn(t: int, ax: float, ay: float) -> int:
 	wind[i] = 0.0
 	stun[i] = 0.0
 	air[i] = 0.0
+	burn[i] = 0.0
 	target[i] = -1
 	face[i] = -1
 	hit_tick[i] = -1000
@@ -513,6 +599,7 @@ func step(input: BattleInput) -> void:
 		if mod("relief") > 0.0 and posture == "phalanx":
 			_relief()
 	_step_allies()
+	_step_effects()
 	_step_foes()
 	_step_charges()
 	_step_shots()
@@ -537,6 +624,10 @@ func end_wave() -> void:
 	drops.clear()
 	shot_n = 0
 	king_wind = 0.0
+	king_charge = 0.0
+	king_spin = 0.0
+	banner = {}
+	guard.fill(0.0)
 	posture = "phalanx"
 
 
@@ -596,7 +687,7 @@ func _orders(input: BattleInput) -> void:
 		events.append([Ev.POSTURE, posture])
 		add_stat("orders")
 	if king_down > 0.0:
-		if input.line_here or input.javelins or input.warcry or input.wall:
+		if input.line_here or input.javelins or input.warcry or input.wall or input.power1 or input.power2:
 			events.append([Ev.DENIED, "king"])
 		return
 	if input.line_here:
@@ -613,6 +704,10 @@ func _orders(input: BattleInput) -> void:
 			_warcry()
 		else:
 			events.append([Ev.DENIED, "warcry"])
+	if input.power1:
+		_use_power(0)
+	if input.power2:
+		_use_power(1)
 	if input.wall:
 		if can_build("wall", 0, 0) and active and not _building():
 			var at := Vector2(minf(x[king] + 2.6, _len - 6.0), y[king])
@@ -628,6 +723,109 @@ func _line_at(at: float) -> float:
 	for r in rows:
 		deepest = maxi(deepest, r.size())
 	return clampf(at, maxf(4.0, deepest * float(bal.field.rank_gap)), _len - 8.0)
+
+
+## Un pouvoir part-il ? Le roi doit être libre de ses gestes.
+func _use_power(slot_: int) -> void:
+	var name := "power%d" % (slot_ + 1)
+	if slot_ >= powers.size() or powers[slot_].cool > 0.0 or stun[king] > 0.0 or king_leap > 0.0:
+		events.append([Ev.DENIED, name])
+		return
+	var p := powers[slot_]
+	var d: Dictionary = data.content.powers[p.id]
+	var force: float = king_damage() * (1.0 + float(bal.king.power_level) * (p.level - 1))
+	var reach: float = d.get("reach", d.get("radius", 0.0))
+	king_wind = 0.0
+	king_charge = 0.0
+	p.total = float(d.cooldown) / (1.0 + mod("power_haste"))
+	p.cool = 0.0 if rng.randf() < mod("double_power") else p.total
+	add_stat("powers_used")
+	events.append([Ev.POWER, p.id, x[king], y[king], king_aim, reach])
+	match p.id:
+		"shield_bash", "spear_throw":
+			var shape := {"shape": "arc" if p.id == "shield_bash" else "line", "reach": d.reach, "angle": d.get("angle", 0), "width": d.get("width", 0), "push": d.push, "stun": d.get("stun", 0.0)}
+			_hit_shape(shape, force * d.damage)
+		"leap":
+			king_leap = d.time
+			_leap_level = p.level
+			air[king] = d.time
+			king_dash = d.time
+			king_dash_dir = king_aim
+			_dash_speed = float(d.range) / float(d.time)
+		"royal_guard":
+			for i in FOE:
+				if alive[i] and i != king and _dist(i, x[king], y[king]) < float(d.radius) + 0.5 * (p.level - 1):
+					guard[i] = float(d.time) + p.level - 1
+					hp[i] = minf(hp[i] + max_hp[i] * float(d.heal), max_hp[i])
+		"whirlwind":
+			king_spin = float(d.time) + 0.4 * (p.level - 1)
+			_leap_level = p.level
+		"banner":
+			banner = {"x": x[king], "y": y[king], "r": float(d.radius) + 0.5 * (p.level - 1), "t": float(d.time) + 1.5 * (p.level - 1)}
+
+
+func _land_leap() -> void:
+	var d: Dictionary = data.content.powers.leap
+	var ring := {"shape": "arc", "reach": d.radius, "angle": 360, "push": d.push, "stun": d.stun}
+	events.append([Ev.BLAST, x[king], y[king], d.radius, "leap"])
+	_hit_shape(ring, king_damage() * float(d.damage) * (1.0 + float(bal.king.power_level) * (_leap_level - 1)))
+
+
+## Brûlures, étendard, soins lents, volées qui reviennent.
+func _step_effects() -> void:
+	for p in powers:
+		p.cool = maxf(p.cool - DT, 0.0)
+	if not banner.is_empty():
+		banner.t -= DT
+		if banner.t <= 0.0:
+			banner = {}
+	for i in FOE:
+		if guard[i] > 0.0:
+			guard[i] -= DT
+	if active and mod("javelin_regen") > 0.0:
+		_volley_clock += DT
+		if _volley_clock >= 20.0 / mod("javelin_regen"):
+			_volley_clock = 0.0
+			volleys += 1
+	if tick % 15 == 0:
+		var mend := mod("shield_regen") * 0.5
+		var rest := float(data.content.powers.banner.heal) * 0.5
+		var top := shield_max()
+		for i in FOE:
+			if not alive[i]:
+				continue
+			if active and mend > 0.0 and i != king:
+				shield[i] = minf(shield[i] + mend, maxf(top, shield[i]))
+			if not banner.is_empty() and _dist(i, banner.x, banner.y) < float(banner.r):
+				hp[i] = minf(hp[i] + rest, max_hp[i])
+	if tick % 10 == 0:
+		_step_burns()
+		var bite := mod("wall_dps")
+		if bite > 0.0 and active:
+			_kill_credit = "wall"
+			for b in builds:
+				if b.kind != "wall" or b.building > 0.0:
+					continue
+				for e in range(FOE, foes_hi):
+					if alive[e] and absf(x[e] - b.x) < b.w * 0.5 + _e_radius[type[e]] + 1.0 and absf(y[e] - b.y) < b.h * 0.5 + 0.5:
+						hurt(e, bite / 3.0, b.x, y[e], -1)
+			_kill_credit = ""
+
+
+func _step_burns() -> void:
+	var dps: float = bal.burn.dps * (1.0 + 2.0 * mod("ignite")) * (1.0 + 0.05 * wave)
+	_kill_credit = "fire"
+	for e in range(FOE, foes_hi):
+		if burn[e] > 0.0 and alive[e]:
+			burn[e] -= 10.0 * DT
+			hurt(e, dps / 3.0, x[e] - 1.0, y[e], -1, "burn")
+	_kill_credit = ""
+
+
+func _ignite(e: int) -> void:
+	if burn[e] <= 0.0:
+		events.append([Ev.IGNITE, e])
+	burn[e] = bal.burn.time
 
 
 func _throw_javelins() -> void:
@@ -702,6 +900,11 @@ func _step_king(input: BattleInput) -> void:
 	king_cool = maxf(king_cool - DT, 0.0)
 	king_dash_cool = maxf(king_dash_cool - DT, 0.0)
 	king_grace = maxf(king_grace - DT, 0.0)
+	king_riposte = maxf(king_riposte - DT, 0.0)
+	if king_wind <= 0.0:
+		king_combo_time = maxf(king_combo_time - DT, 0.0)
+		if king_combo_time <= 0.0:
+			king_combo = 0
 	_dash_buffer = 0.2 if input.dash else maxf(_dash_buffer - DT, 0.0)
 	stun[i] = maxf(stun[i] - DT, 0.0)
 	hp[i] = minf(hp[i] + k.regen * DT, max_hp[i])
@@ -709,19 +912,20 @@ func _step_king(input: BattleInput) -> void:
 		king_aim = input.aim.normalized()
 	face[i] = 1 if king_aim.x >= 0.0 else -1
 	var free := stun[i] <= 0.0
-	if input.block and free and king_wind <= 0.0:
+	if input.block and free and king_wind <= 0.0 and king_spin <= 0.0:
 		king_block_time = king_block_time + DT if king_block else 0.0
 		king_block = true
 	else:
 		king_block = false
-	var spd: float = k.speed * (1.0 + mod("speed"))
+	var spd: float = k.speed * (1.0 + soft("speed", 0.4, 0.4))
 	if king_dash > 0.0:
 		king_dash -= DT
 		if king_dash < 0.001: # l'arrondi ajoutait un pas à la percée
 			king_dash = 0.0
-		x[i] += king_dash_dir.x * k.dash_distance / k.dash_time * DT
-		y[i] += king_dash_dir.y * k.dash_distance / k.dash_time * DT
-		for e in _foes_in(x[i], y[i], 1.4):
+		var v: float = _dash_speed if king_leap > 0.0 else float(k.dash_distance) / float(k.dash_time)
+		x[i] += king_dash_dir.x * v * DT
+		y[i] += king_dash_dir.y * v * DT
+		for e in _foes_in(x[i], y[i], 1.4) if king_leap <= 0.0 else PackedInt32Array():
 			if not _dash_hit.has(e):
 				_dash_hit[e] = true
 				_push(e, king_dash_dir * float(k.dash_push))
@@ -734,9 +938,14 @@ func _step_king(input: BattleInput) -> void:
 			king_dash_dir = input.move.normalized() if input.move.length() > 0.2 else king_aim
 			_dash_hit.clear()
 			king_wind = 0.0
+			king_charge = 0.0
 			events.append([Ev.DASH, i])
 		if king_block:
 			spd *= k.block_speed
+		elif king_charge > 0.0:
+			spd *= k.charge_slow
+		elif king_spin > 0.0:
+			pass
 		elif input.attack or king_wind > 0.0:
 			spd *= k.attack_slow
 		var m := input.move.limit_length(1.0)
@@ -747,16 +956,58 @@ func _step_king(input: BattleInput) -> void:
 		moving[i] = 0
 	x[i] = clampf(x[i], 1.0, _len - 3.0)
 	y[i] = clampf(y[i], 0.6, _depth - 0.6)
+	if king_leap > 0.0:
+		king_leap -= DT
+		air[i] = maxf(king_leap, 0.0)
+		if king_leap < 0.001:
+			king_leap = 0.0
+			king_dash = 0.0
+			_land_leap()
+		return
+	if king_spin > 0.0:
+		king_spin -= DT
+		king_charge = 0.0
+		if tick % 6 == 0 and free:
+			var d: Dictionary = data.content.powers.whirlwind
+			atk_tick[i] = tick
+			_hit_shape({"shape": "arc", "reach": d.radius, "angle": 360, "push": d.push}, king_damage() * float(d.damage) * (1.0 + float(k.power_level) * (_leap_level - 1)))
+		return
 	if king_wind > 0.0:
 		king_wind -= DT
 		if king_wind <= 0.0:
 			_king_strike()
-	elif input.attack and free and not king_block and king_dash <= 0.0 and king_cool <= 0.0:
-		var w: Dictionary = data.content.weapons[weapon]
-		king_wind = w.windup
-		king_cool = w.cycle
-		atk_tick[i] = tick
-		events.append([Ev.SWING, i, weapon, king_aim])
+		return
+	if not free or king_block or king_dash > 0.0:
+		king_charge = 0.0
+		return
+	var w: Dictionary = data.content.weapons[weapon]
+	if input.heavy and king_cool <= 0.0:
+		king_charge = minf(king_charge + DT, k.charge_time)
+		return
+	if king_charge > 0.0:
+		_strike_force = clampf(king_charge / float(k.charge_time), 0.0, 1.0)
+		king_charge = 0.0
+		if w.heavy.has("lunge"):
+			x[i] = clampf(x[i] + king_aim.x * float(w.heavy.lunge) * _strike_force, 1.0, _len - 3.0)
+			y[i] = clampf(y[i] + king_aim.y * float(w.heavy.lunge) * _strike_force, 0.6, _depth - 0.6)
+		_wind_up("heavy", 0.1, k.heavy_cooldown)
+	elif input.attack and king_cool <= 0.0:
+		if king_riposte > 0.0:
+			king_riposte = 0.0
+			_wind_up("riposte", w.windup * 0.6, w.cycle)
+			add_stat("ripostes")
+		else:
+			_wind_up(["hit1", "hit2", "finish"][king_combo], w.windup, w.cycle)
+			king_combo = (king_combo + 1) % 3
+			king_combo_time = w.cycle + float(k.combo_window)
+
+
+func _wind_up(kind: String, wind_: float, cycle: float) -> void:
+	_strike = kind
+	king_wind = wind_
+	king_cool = cycle
+	atk_tick[king] = tick
+	events.append([Ev.SWING, king, weapon, king_aim, kind, _strike_force if kind == "heavy" else 0.0])
 
 
 func king_damage() -> float:
@@ -771,15 +1022,47 @@ func _heat() -> float:
 	if rage_time > 0.0:
 		m *= bal.drops.rage_damage
 	m *= 1.0 + mod("last_stand") * (1.0 - allies / float(bal.ally.count))
+	m *= 1.0 + mod("martyr") * fallen.size()
 	return m
 
 
 func _king_strike() -> void:
-	var w: Dictionary = data.content.weapons[weapon]
+	var k: Dictionary = bal.king
+	var w: Dictionary = data.content.weapons[weapon].duplicate()
 	var dmg: float = king_damage() * w.damage
+	match _strike:
+		"finish":
+			dmg *= float(k.finisher_damage) * (1.0 + mod("finisher"))
+			w.reach *= k.finisher_reach
+			w.width = w.get("width", 0.0) * 1.5
+			w.angle = minf(w.get("angle", 0.0) * 1.3, 360.0)
+			w.push += k.finisher_push
+			w.targets = int(w.get("targets", 0)) + 2
+			add_stat("finishers")
+		"riposte":
+			dmg *= k.riposte_damage
+			w = {"shape": "arc", "reach": k.riposte_reach, "angle": k.riposte_angle, "push": 2.0}
+		"heavy":
+			dmg *= lerpf(k.heavy_min, k.heavy_max, _strike_force)
+			w = data.content.weapons[weapon].heavy.duplicate()
+			w.back = float(w.get("lunge", 0.0)) * _strike_force # la fente blesse aussi ceux qu'elle traverse
+	if _strike == "heavy":
+		_kill_credit = "heavy"
+	var hit := _hit_shape(w, dmg)
+	_kill_credit = ""
+	if hit > 0:
+		if _strike == "finish" and mod("finisher_bolt") > 0.0:
+			_zeus(int(mod("finisher_bolt")))
+		if rng.randf() < mod("king_lightning"):
+			_zeus(3)
+
+
+## Frappe du roi dans une forme : "line", "arc", "chain" ou "fan". Rend le nombre de touchés.
+func _hit_shape(w: Dictionary, dmg: float) -> int:
 	var ox := x[king]
 	var oy := y[king]
 	var hit: PackedInt32Array = []
+	var back: float = 0.3 + w.get("back", 0.0)
 	if w.shape == "chain":
 		hit = _chain(ox, oy, w)
 	else:
@@ -791,18 +1074,29 @@ func _king_strike() -> void:
 			var dist := d.length()
 			if dist > float(w.reach) + r:
 				continue
-			if w.shape == "line":
-				var along := d.dot(king_aim)
-				if along > -0.3 and absf(d.cross(king_aim)) < w.width + r:
-					hit.append(e)
-			elif dist < 0.8 or absf(king_aim.angle_to(d)) < deg_to_rad(w.angle * 0.5):
-				hit.append(e)
+			match w.shape:
+				"line":
+					if d.dot(king_aim) > -back and absf(d.cross(king_aim)) < w.width + r:
+						hit.append(e)
+				"fan":
+					var mid := (int(w.rays) - 1) * 0.5
+					for n in int(w.rays):
+						var ray := king_aim.rotated(deg_to_rad((n - mid) * w.spread))
+						if d.dot(ray) > -0.3 and absf(d.cross(ray)) < w.width + r:
+							hit.append(e)
+							break
+				_:
+					if dist < 0.8 or absf(king_aim.angle_to(d)) < deg_to_rad(w.angle * 0.5):
+						hit.append(e)
+	var daze: float = w.get("stun", 0.0)
 	for e in hit:
 		var dir := Vector2(x[e] - ox, y[e] - oy).normalized()
 		_push(e, dir * float(w.push))
+		if daze > 0.0:
+			stun[e] = maxf(stun[e], daze * (0.4 if _e_ai[type[e]] == "boss" else 1.0))
+			_cancel(e)
 		hurt(e, dmg, ox, oy, king)
-	if not hit.is_empty() and rng.randf() < mod("king_lightning"):
-		_zeus(3)
+	return hit.size()
 
 
 func _chain(ox: float, oy: float, w: Dictionary) -> PackedInt32Array:
@@ -854,6 +1148,11 @@ func _crown() -> void:
 	king_grace = bal.king.grace
 	king_wind = 0.0
 	king_dash = 0.0
+	king_charge = 0.0
+	king_spin = 0.0
+	king_leap = 0.0
+	king_riposte = 0.0
+	king_combo = 0
 	king_down = 0.0
 	stun[best] = 0.0
 	add_stat("kings")
@@ -878,18 +1177,25 @@ func _step_allies() -> void:
 	var p: Dictionary = bal.postures[posture]
 	var a: Dictionary = bal.ally
 	var hold := posture != "assault"
-	var fights: bool = p.attack
+	var strikes_in_shell := posture == "tortoise" and mod("tortoise_strike") > 0.0
+	var fights: bool = p.attack or strikes_in_shell
 	var reach: float = a.reach_phalanx if posture == "phalanx" else a.reach
-	var spd: float = a.speed * p.speed * (1.0 + mod("speed"))
+	var spd: float = a.speed * p.speed * (1.0 + soft("speed", 0.4, 0.4))
 	if posture == "tortoise" and mod("carapace") > 0.0:
-		spd = a.speed * (1.0 + mod("speed"))
+		spd = a.speed * (1.0 + soft("speed", 0.4, 0.4))
 	var chase: float = p.chase
 	var dmg: float = a.damage * p.damage * (1.0 + mod("ally_damage")) * (1.0 + mod("ally_damage_upgrade")) * _heat()
+	if strikes_in_shell:
+		dmg = a.damage * mod("tortoise_strike") * (1.0 + mod("ally_damage")) * (1.0 + mod("ally_damage_upgrade")) * _heat()
+	elif posture == "assault":
+		dmg *= 1.0 + mod("assault_damage")
+	var vet_bonus: float = bal.veterans.bonus
+	var blaze := minf(mod("ignite"), 1.0)
 	var aura2: float = pow(bal.king.aura_radius, 2)
 	var kx := x[king]
 	var ky := y[king]
 	var king_on := king_down <= 0.0
-	var crit := mod("crit")
+	var crit := soft("crit", 0.4, 0.4)
 	var cooldown: float = a.cooldown
 	var regroup := hold and foes > 0
 	for i in FOE:
@@ -918,6 +1224,11 @@ func _step_allies() -> void:
 						d *= bal.king.aura_damage
 					if crit > 0.0 and rng.randf() < crit:
 						d *= 3.0
+					if guard[i] > 0.0:
+						d *= 2.0
+					d *= 1.0 + vet_bonus * (galons[i] + laurels[i])
+					if blaze > 0.0 and rng.randf() < blaze:
+						_ignite(t)
 					hurt(t, d, x[i], y[i], i)
 			moving[i] = 0
 			continue
@@ -1456,6 +1767,10 @@ func hurt(i: int, dmg: float, sx: float, sy: float, src: int, kind := "melee") -
 			if king_block and facing:
 				if king_block_time <= float(bal.king.parry_window):
 					events.append([Ev.PARRY, i, src])
+					king_riposte = bal.king.riposte_window
+					king_cool = 0.0
+					if mod("parry_bolt") > 0.0:
+						_zeus(int(mod("parry_bolt")))
 					add_stat("parries")
 					_gain_fury(bal.warcry.fury_per_parry)
 					if src >= FOE and alive[src]:
@@ -1472,7 +1787,13 @@ func hurt(i: int, dmg: float, sx: float, sy: float, src: int, kind := "melee") -
 				events.append([Ev.BLOCK, i])
 		else:
 			var p: Dictionary = bal.postures[posture]
-			var chance: float = (p.block_arrow if kind == "arrow" else p.block) + mod("ally_block") + mod("ally_block_upgrade")
+			var chance: float = (p.block_arrow if kind == "arrow" else p.block) + block_bonus()
+			if posture == "assault":
+				chance += mod("assault_block")
+			if not banner.is_empty() and _dist(i, banner.x, banner.y) < float(banner.r):
+				chance += float(data.content.powers.banner.block)
+			if warcry_time > 0.0:
+				dmg *= 1.0 - minf(mod("warcry_armor"), 0.9)
 			if shield[i] <= 0.0 or stun[i] > 0.0:
 				chance = 0.0
 			elif kind != "arrow" and (sx - x[i]) * face[i] < -0.4:
@@ -1490,7 +1811,7 @@ func hurt(i: int, dmg: float, sx: float, sy: float, src: int, kind := "melee") -
 				elif kind == "melee" and src >= FOE and mod("thorns") > 0.0:
 					hurt(src, mod("thorns"), x[i], y[i], i)
 				if posture == "tortoise" and mod("carapace") > 0.0 and src >= FOE:
-					_push(src, Vector2(0.8, 0.0))
+					_push(src, Vector2(0.8 * minf(mod("carapace"), 6.0), 0.0))
 				return
 	hp[i] -= dmg
 	hit_tick[i] = tick
@@ -1517,6 +1838,10 @@ func _die(i: int, src: int, sx: float) -> void:
 			king_dash = 0.0
 			king_wind = 0.0
 			king_cool = 0.0
+			king_charge = 0.0
+			king_spin = 0.0
+			king_leap = 0.0
+			king_riposte = 0.0
 		else:
 			var r := row_of[i]
 			var at := rows[r].find(i)
@@ -1527,9 +1852,17 @@ func _die(i: int, src: int, sx: float) -> void:
 					rank[file[k]] = k
 		if src >= FOE and alive[src]:
 			kills[src] += 1
+		if mod("last_breath") > 0.0:
+			for e in _foes_in(x[i], y[i], 2.0):
+				hurt(e, mod("last_breath"), x[i], y[i], -1)
 		return
 	foes -= 1
 	bosses.erase(i)
+	if burn[i] > 0.0:
+		burn[i] = 0.0
+		if mod("burn_spread") > 0.0:
+			for e in _foes_in(x[i], y[i], 2.5):
+				_ignite(e)
 	var ty := type[i]
 	var def := enemy_defs[ty]
 	var boss := _e_ai[ty] == "boss"
@@ -1552,6 +1885,14 @@ func _die(i: int, src: int, sx: float) -> void:
 				heal_around(x[king], y[king], 5.0, heal)
 		else:
 			_gain_fury(bal.warcry.fury_per_kill)
+			if posture == "assault" and mod("lifesteal") > 0.0:
+				hp[src] = minf(hp[src] + mod("lifesteal"), max_hp[src])
+			var steps: Array = bal.veterans.kills
+			if galons[src] < steps.size() and kills[src] >= int(steps[galons[src]]):
+				galons[src] += 1
+				_promote_hp(src)
+				add_stat("veterans%d" % galons[src])
+				events.append([Ev.RANK_UP, src, galons[src]])
 	if boss or rng.randf() < bal.drops.rate * (1.0 + mod("drops")):
 		_drop(x[i], y[i])
 
@@ -1607,11 +1948,14 @@ func _step_shots() -> void:
 			if t >= 0:
 				hurt(t, dmg, from, by, -1, "arrow")
 		else:
-			var blast := mod("javelin_blast")
+			var blast := soft("javelin_blast", 3.0, 2.0)
+			var blaze := mod("ignite") > 0.0 and rng.randf() < mod("ignite") * 2.0
 			_kill_credit = "javelin"
 			if blast > 0.0:
 				events.append([Ev.BLAST, bx, by, blast, "javelin"])
 				for e in _foes_in(bx, by, blast):
+					if blaze:
+						_ignite(e)
 					hurt(e, dmg * 0.7, from, by, -1, "arrow")
 			else:
 				var t := nearest(bx, by, 0.9, true)
@@ -1684,6 +2028,12 @@ func _step_builds() -> void:
 					events.append([Ev.OIL, b.x, b.y])
 		if b.hp <= 0.0:
 			events.append([Ev.BUILD_LOST, b.x, b.y, b.kind])
+			if b.kind == "wall" and mod("wall_blast") > 0.0:
+				events.append([Ev.BLAST, b.x, b.y, 3.5, "fire"])
+				_kill_credit = "wall"
+				for e in _foes_in(b.x, b.y, 3.5):
+					hurt(e, mod("wall_blast") * (1.0 + 0.05 * wave), b.x, b.y, -1)
+				_kill_credit = ""
 			builds.remove_at(k)
 	# Indices annoncés une fois les suppressions faites.
 	for b in built:

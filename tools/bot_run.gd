@@ -37,5 +37,5 @@ func _initialize() -> void:
 				% [opt.style, sd, c.wave, c.score(), minutes, c.sim.stats.get("kills", 0), c.sim.stats.get("king_kills", 0), c.sim.stats.get("kings", 0),
 				c.sim.stats.get("parries", 0), c.unlocked_now.size(), worst / 1000.0, (Time.get_ticks_msec() - t0) / 1000.0])
 		print("   pertes/tués :", line)
-		print("   niveaux ", c.levels, " faveurs ", c.boons, " bronze ", int(c.bronze))
+		print("   niveaux ", c.levels, " faveurs ", c.boons, " points ", c.points, " pouvoirs ", c.sim.powers.map(func(p: Dictionary) -> String: return "%s %d" % [p.id, p.level]), " bronze ", int(c.bronze))
 	quit()

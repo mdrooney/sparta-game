@@ -14,6 +14,8 @@ func test_flow() -> void:
 	_camp(c)
 	check(c.phase == Campaign.Phase.BOON and c.offer.size() == 3, "trois faveurs après la vague")
 	check(not c.take_boon("inconnue"), "faveur absente refusée")
+	check(c.offer_kind == "power" and c.take_boon(c.offer[0]) and c.phase == Campaign.Phase.BOON, "après la vague 1, un pouvoir puis une faveur")
+	check(c.sim.powers.size() == 1 and c.offer_kind == "boon" and c.offer.size() == 3, "trois faveurs ensuite")
 	check(c.take_boon(c.offer[0]) and c.phase == Campaign.Phase.CAMP, "puis le camp")
 	check(c.score() == 500, "500 points par vague")
 
@@ -61,7 +63,7 @@ func test_builds() -> void:
 func test_unlocks_valid_and_reachable() -> void:
 	var p := Profile.load_from(data, "")
 	var known: Array[String] = ["waves", "king_kills", "parries", "boss_parries", "walls_built", "walls_battle", "javelin_kills", "arrows_blocked",
-			"perfect_waves", "boss_kills", "warcries", "pickups"]
+			"perfect_waves", "boss_kills", "warcries", "pickups", "heavy_kills", "ripostes", "veterans3", "grand_oaths"]
 	for q: Dictionary in data.content.quests:
 		var table: Dictionary = data.bal.builds if q.unlock[0] == "build" else data.content[q.unlock[0] + "s"]
 		check(table.has(q.unlock[1]), q.id + " débloque un élément existant")
