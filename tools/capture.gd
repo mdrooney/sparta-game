@@ -1,10 +1,11 @@
 ## Captures de chaque écran, jouées par le bot.
+## La capture a la taille de l'écran virtuel : « -screen 0 1280x720x24 » pour vérifier une petite fenêtre.
 ## xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --audio-driver Dummy \
 ##   -s tools/capture.gd -- /dossier/de/sortie [nom ...]
 extends SceneTree
 
-const SHOTS: Array[String] = ["titre", "exploits", "reglages", "aide", "bataille", "vague_forte", "ordre_refuse", "roi_tombe", "faveur_verrou", "faveur",
-		"camp", "camp_pose", "camp_refus", "camp_confirmer", "pause", "pause_manette", "boss", "carre", "mise_au_point", "fin", "fin_exploits"]
+const SHOTS: Array[String] = ["titre", "exploits", "reglages", "aide", "bataille", "vague_forte", "ordre_refuse", "roi_tombe", "podium", "podium_noms", "faveur_verrou", "faveur", "faveur_divine", "faveur_bannir", "pouvoir", "pouvoir_echange", "serment",
+		"spectateurs", "noms", "noms_tous", "camp", "camp_pose", "camp_refus", "camp_confirmer", "pause", "pause_manette", "boss", "carre", "mise_au_point", "fin", "fin_exploits"]
 
 var main: Node
 var out := ""
@@ -15,7 +16,7 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	out = args[0] if not args.is_empty() else "."
 	var wanted := args.slice(1)
-	root.size = Vector2i(1920, 1080)
+	root.size = DisplayServer.screen_get_size()
 	main = load("res://src/main.tscn").instantiate()
 	main.save_path = ""
 	main.window_path = ""
@@ -50,6 +51,10 @@ func _reset() -> void:
 	main.profile.best_score = 0
 	main.profile.best_wave = 0
 	main.profile.settings.tutorial_seen = true
+	main.prefs.names = "near"
+	main.viewers.clear()
+	main.viewers.hidden = false
+	main.audience.hide()
 	bot = Bot.new("good", 4)
 
 
@@ -61,6 +66,7 @@ func _tick(input: BattleInput = null) -> void:
 	main._flush_events()
 	main._sync_phase()
 	main.world.render(1.0, BattleSim.DT)
+	main.labels.advance(BattleSim.DT)
 	main.hud.advance(BattleSim.DT)
 	main.hints.advance(BattleSim.DT)
 
@@ -78,12 +84,30 @@ func _start(wave := 1) -> void:
 	main.start_run()
 	if wave > 1:
 		for id: String in ["ares_edge", "athena_guard", "hera_blood", "quiver", "fury", "relief", "critical"]:
-			main.campaign.boons[id] = 1 + id.length() % 3
+			for _k in 1 + id.length() % 3:
+				_grant(id)
+		main.campaign.new_oaths.clear()
+		if main.campaign.sim.powers.is_empty():
+			main.campaign.sim.powers.append({"id": "leap", "level": 2, "cool": 0.0, "total": 1.0})
+			main.campaign.sim.powers.append({"id": "royal_guard", "level": 1, "cool": 0.0, "total": 1.0})
 		main.campaign.profile = main.profile
 		main.debug.jump(wave)
 		main._phase = -1
 		main._flush_events()
 		main._sync_phase()
+
+
+## Prend une faveur par le vrai chemin, hors de tout choix.
+func _grant(id: String) -> void:
+	var c: Campaign = main.campaign
+	var was := c.phase
+	c.phase = Campaign.Phase.BOON
+	c.offer_kind = "boon"
+	c.offer.assign([id])
+	c.offer_rarity.assign([1])
+	c.picks_left = 1
+	c.take_boon(id)
+	c.phase = was
 
 
 func _until_phase(phase: Campaign.Phase, limit := 200.0) -> void:
@@ -102,12 +126,15 @@ func _to_boon(wave := 6) -> void:
 	main.debug.kill_wave()
 	await _until_phase(Campaign.Phase.BOON)
 	main.campaign.bronze = 214.0
-	main.boon.open(main.campaign)
+	main.podium.hide()
+	main._open_boon()
 
 
 func _to_camp(wave := 6) -> void:
 	await _to_boon(wave)
-	main._take_boon(main.campaign.offer[0])
+	while main.campaign.phase == Campaign.Phase.BOON:
+		main._take_boon(main.campaign.offer[0])
+	main.oath.clear()
 	for _i in 90:
 		main._advance(1.0 / 30.0)
 		main.world.render(1.0, 1.0 / 30.0)
@@ -189,6 +216,112 @@ func _shot_faveur_verrou() -> void:
 func _shot_faveur() -> void:
 	await _to_boon()
 	main.boon.advance(1.0)
+
+
+func _to_podium(wave := 6) -> void:
+	_start(wave)
+	await _play(14.0)
+	main.campaign.sim.spawn_queue.clear()
+	main.debug.kill_wave()
+	await _until_phase(Campaign.Phase.BOON)
+
+
+func _shot_podium() -> void:
+	await _to_podium()
+	for _i in 60:
+		main.podium.advance(1.0 / 30.0)
+
+
+const CHAT: Array[String] = ["Lectrice_du_Soir", "pixelounet", "Un_Nom_De_25_Caracteres_X", "Макс_Орлов", "名無しの槍兵", "zelda_fan_92", "CafeCroissant", "TonTonRetro", "Nébuleuse", "gg_marmotte", "OlivierDuSud", "Kriss"]
+
+
+func _shot_podium_noms() -> void:
+	_crowd(300)
+	await _to_podium()
+	var p: Array = main.campaign.report.podium
+	for k in p.size():
+		main.viewers._names[p[k].id] = CHAT[[2, 3, 0][k]]
+	p[1].alive = false
+	main.campaign.sim.galons[p[0].id] = 3
+	main.campaign.sim.galons[p[2].id] = 1
+	for _i in 60:
+		main.podium.advance(1.0 / 30.0)
+
+
+func _crowd(n: int) -> void:
+	for k in n:
+		var name := CHAT[k % CHAT.size()] + (str(k / CHAT.size()) if k >= CHAT.size() else "")
+		main.viewers.request(name, name)
+
+
+func _shot_noms() -> void:
+	_crowd(300)
+	_start(9)
+	await _play(20.0)
+	main.world.set_champion(8)
+	main.labels._choose()
+
+
+func _shot_noms_tous() -> void:
+	_crowd(300)
+	main.prefs.names = "all"
+	_start(9)
+	await _play(20.0)
+
+
+func _shot_spectateurs() -> void:
+	main.show_title()
+	_crowd(31)
+	main.start_run()
+	main.show_title()
+	main._open_audience()
+	main.audience._channel.text = "ma_chaine"
+
+
+func _shot_faveur_divine() -> void:
+	await _to_boon()
+	var c: Campaign = main.campaign
+	c.offer.assign(["static", "athena_guard", "ares_edge", "tyche"])
+	c.offer_rarity.assign([0, 1, 2, 3])
+	c.points["zeus"] = 2
+	main.boon.open(c)
+	main.boon.advance(0.62)
+
+
+func _shot_faveur_bannir() -> void:
+	await _to_boon()
+	main.boon.advance(2.0)
+	main.boon._toggle_ban()
+	main.boon.advance(0.01)
+
+
+func _shot_pouvoir() -> void:
+	_start()
+	await _play(6.0)
+	main.campaign.sim.spawn_queue.clear()
+	main.debug.kill_wave()
+	await _until_phase(Campaign.Phase.BOON)
+	main.podium.hide()
+	main._open_boon()
+	main.boon.advance(2.0)
+
+
+func _shot_pouvoir_echange() -> void:
+	await _to_boon(9)
+	var c: Campaign = main.campaign
+	c.offer_kind = "power"
+	c.offer.assign(["leap", "royal_guard", "spear_throw"])
+	c.offer_rarity.assign([0, 1, 2])
+	main.boon.open(c)
+	main.boon.advance(2.0)
+	main.boon._pick(2)
+
+
+func _shot_serment() -> void:
+	await _to_boon()
+	main.boon.advance(2.0)
+	main.oath.push({"god": "athena", "tier": 1})
+	main.oath.advance(0.6)
 
 
 func _shot_camp() -> void:

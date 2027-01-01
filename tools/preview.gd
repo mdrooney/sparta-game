@@ -19,7 +19,7 @@ func _initialize() -> void:
 	world = WorldView.new()
 	root.add_child(world)
 	var wanted := args.slice(1)
-	for shot: String in ["vague1", "phalange", "melee", "tortue", "assaut", "roi", "ruee", "parade", "cri", "lueurs", "bestiaire", "murs", "zones", "elephant", "cyclope", "roidieu", "camp", "perf"]:
+	for shot: String in ["vague1", "phalange", "melee", "tortue", "assaut", "roi", "coups", "charges", "jauge", "pouvoirs", "brulures", "ruee", "parade", "cri", "lueurs", "bestiaire", "murs", "zones", "elephant", "cyclope", "roidieu", "camp", "perf"]:
 		if wanted.is_empty() or wanted.has(shot):
 			print("— ", shot)
 			seed(3)
@@ -120,6 +120,93 @@ func _shot_roi() -> void:
 				_play(float(data.content.weapons[w].windup) + 0.07)
 				break
 		await _save("roi_" + w)
+
+
+## Le roi seul face à une foule calme : on lui dicte ses gestes, puis on photographie l'instant voulu.
+func _duel(weapon: String) -> void:
+	_new(5, weapon)
+	c.sim.spawn_queue.clear()
+	_fill({"levy": 90, "brute": 2}, 30.5, 42.0)
+	for i in range(BattleSim.FOE, c.sim.foes_hi):
+		c.sim.hp[i] = 400.0
+		c.sim.max_hp[i] = 400.0
+	c.sim.max_hp[c.sim.king] = 9000.0
+	c.sim.hp[c.sim.king] = 9000.0
+	for _k in 6:
+		_king({})
+
+
+func _king(keys: Dictionary) -> void:
+	var i := BattleInput.new()
+	i.aim = Vector2(1.0, 0.1)
+	for k: String in keys:
+		i.set(k, keys[k])
+	c.step(i)
+	world.on_events(c.sim.events)
+	world.render(1.0, DT)
+
+
+## Joue jusqu'à l'événement voulu, puis quelques images de plus.
+func _until(keys: Dictionary, test: Callable, more := 2) -> void:
+	for _k in 90:
+		_king(keys)
+		if c.sim.events.any(test):
+			break
+	for _k in more:
+		_king({})
+
+
+func _shot_coups() -> void:
+	for w: String in ["spear", "sword", "club"]:
+		for kind: String in ["hit1", "hit2", "finish", "riposte"]:
+			_duel(w)
+			if kind == "riposte":
+				c.sim.king_riposte = 1.0
+			_until({"attack": true}, func(e: Array) -> bool: return e[0] == BattleSim.Ev.SWING and e[4] == kind, int(float(data.content.weapons[w].windup) / DT) + 2)
+			await _save("coup_%s_%s" % [w, kind])
+
+
+func _shot_charges() -> void:
+	for w: String in ["spear", "sword", "club", "disc", "bow"]:
+		_duel(w)
+		for _k in 30:
+			_king({"heavy": true})
+		_until({}, func(e: Array) -> bool: return e[0] == BattleSim.Ev.SWING and e[4] == "heavy", 4)
+		await _save("charge_" + w)
+
+
+func _shot_jauge() -> void:
+	_duel("spear")
+	for _k in 13:
+		_king({"heavy": true})
+	await _save("jauge_moitie")
+	for _k in 14:
+		_king({"heavy": true})
+	await _save("jauge_pleine")
+
+
+func _shot_pouvoirs() -> void:
+	for id: String in data.content.powers:
+		_duel("spear")
+		c.sim.powers.append({"id": id, "level": 2, "cool": 0.0, "total": 1.0})
+		_king({"power1": true})
+		for _k in {"leap": 5, "whirlwind": 12, "royal_guard": 12, "banner": 20, "shield_bash": 5}.get(id, 2):
+			_king({})
+		await _save("pouvoir_" + id)
+		if id == "leap":
+			_until({}, func(e: Array) -> bool: return e[0] == BattleSim.Ev.BLAST, 2)
+			await _save("pouvoir_leap_chute")
+
+
+func _shot_brulures() -> void:
+	_duel("spear")
+	for i in range(BattleSim.FOE, c.sim.foes_hi):
+		if i % 3 == 0:
+			c.sim.burn[i] = 4.0
+			world.on_events([[BattleSim.Ev.IGNITE, i]])
+	for _k in 12:
+		_king({})
+	await _save("brulures")
 
 
 func _shot_ruee() -> void:

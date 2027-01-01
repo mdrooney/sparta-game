@@ -13,12 +13,16 @@ const DROPS := 1200
 const ROCKS := 1300
 const GHOST := 1400
 const HELMET := 1401
+const BANNER := 1402
 const TRAIL := 1410
+## Hauteur du bond, en pixels d'écran.
+const LEAP := 190.0
 const NONE := Color(0, 0, 0, 0)
 ## Tenues des hoplites : part cumulée de la troupe. Chaque homme garde la sienne toute la partie.
 const LOOKS := {"hoplite": 0.40, "hoplite_b": 0.65, "hoplite_d": 0.90, "hoplite_c": 1.0}
 const FX_SHIELD_UP := 1.0
 const FX_SHIELD_FRONT := 2.0
+const BADGES: Array[String] = ["rank_1", "rank_2", "rank_3"]
 const FX_STAR := 8.0
 const FX_CHEVRON := 13.0
 
@@ -41,6 +45,11 @@ var trail: Array[Dictionary] = []
 var posture_clock := -10.0
 var old_posture := "phalanx"
 var drawn := 0
+## Dernier coup du roi et durée de son élan.
+var king_kind := ""
+var king_wind := 0.1
+## Champion de la dernière vague : sa couronne se voit de loin.
+var champion := -1
 
 var _keys := PackedInt64Array()
 var _tint_king := PackedFloat32Array()
@@ -60,6 +69,11 @@ var _idle_row := PackedInt32Array()
 var _wind := PackedFloat32Array()
 var _heavy := PackedByteArray()
 var _king_sheet := 0
+var _gesture := ""
+var _gesture_t := 0.0
+var _clock := 0.0
+var _badge := PackedInt32Array()
+var _laurel := 0
 ## Par homme : son entrée dans les tableaux par type.
 var _look := PackedInt32Array()
 var _ally_wind := 0.2
@@ -79,6 +93,9 @@ func setup(atlas_: SpriteAtlas, info: PackedVector4Array, bodies_: BodiesView, l
 		_variation[i] = float((i * 7919) % 61) / 64.0
 	_ally_wind = bal.ally.windup
 	_king_sheet = atlas.index.king
+	for name in BADGES:
+		_badge.append(atlas.index[name])
+	_laurel = atlas.index.laurel_small
 	_register("hoplite", _ally_wind, false)
 	for id: String in bal.enemies:
 		_register(id, bal.enemies[id].windup, bal.enemies[id].radius >= 0.8)
@@ -90,11 +107,7 @@ func setup(atlas_: SpriteAtlas, info: PackedVector4Array, bodies_: BodiesView, l
 			_register(name, _ally_wind, false)
 	_look.resize(FOE)
 	for i in FOE:
-		var r := fposmod((i + 1) * 0.6180339887, 1.0)
-		for name: String in LOOKS:
-			if r < LOOKS[name]:
-				_look[i] = kinds[name]
-				break
+		_look[i] = kinds[look_of(i)]
 	men.setup(atlas, info, CAPACITY)
 	var shade := MultiMeshInstance2D.new()
 	shade.multimesh = men.multimesh
@@ -105,6 +118,15 @@ func setup(atlas_: SpriteAtlas, info: PackedVector4Array, bodies_: BodiesView, l
 	shade.material = m
 	add_child(shade)
 	add_child(men)
+
+
+## Tenue de l'homme i.
+static func look_of(i: int) -> String:
+	var r := fposmod((i + 1) * 0.6180339887, 1.0)
+	for name: String in LOOKS:
+		if r < LOOKS[name]:
+			return name
+	return "hoplite"
 
 
 func _register(name: String, wind: float, heavy: bool) -> void:
@@ -128,6 +150,20 @@ func clear() -> void:
 	trail.clear()
 	_king_hit.fill(-1000)
 	posture_clock = -10.0
+	king_kind = ""
+	_gesture_t = 0.0
+	champion = -1
+
+
+## Geste du roi sans coup d'arme : un pouvoir.
+func show_gesture(anim: String, seconds: float) -> void:
+	_gesture = anim
+	_gesture_t = _clock + seconds
+
+
+## Le roi porte sa vraie arme ; repli sur la lance si la planche manque.
+func use_weapon(weapon: String) -> void:
+	_king_sheet = atlas.index.get("king_" + weapon, atlas.index.king)
 
 
 func variation(i: int) -> float:
@@ -148,6 +184,7 @@ func hit_by_king(i: int, tick: int) -> void:
 
 
 func render(s: BattleSim, cam_x: float, blend: float, clock: float) -> void:
+	_clock = clock
 	# 1. Clés de tri : profondeur, puis rang (l'arrière d'abord), puis numéro.
 	_keys.clear()
 	bars.clear()
@@ -180,6 +217,12 @@ func render(s: BattleSim, cam_x: float, blend: float, clock: float) -> void:
 	var stun := s.stun
 	var wind := s.wind
 	var air := s.air
+	var galons := s.galons
+	var laurels := s.laurels
+	var guard := s.guard
+	var burn := s.burn
+	var near_x := s.x[s.king]
+	var near_y := s.y[s.king]
 	var king := s.king
 	var tick := s.tick
 	var scale := atlas.scale
@@ -260,6 +303,17 @@ func render(s: BattleSim, cam_x: float, blend: float, clock: float) -> void:
 			tb = 0.45
 			ta = 0.28
 			x += roundf(sin(clock * 13.0 + i)) * 2.0
+		if ally:
+			if guard[i] > 0.0 and ta == 0.0:
+				tr = 1.0
+				tg = 0.84
+				tb = 0.45
+				ta = 0.16
+		elif burn[i] > 0.0 and ta == 0.0:
+			tr = 1.0
+			tg = 0.42
+			tb = 0.10
+			ta = 0.34
 		if _heavy[k]:
 			ta *= 0.35 # touchés sans arrêt : pas de voile permanent
 			bars.append(Vector4(x, y - atlas.tops[_sheet[k]] * scale - 16.0, s.hp[i] / s.max_hp[i], 120.0 if s.enemy_defs[k - 1].get("ai", "") == "boss" else 56.0))
@@ -320,6 +374,18 @@ func render(s: BattleSim, cam_x: float, blend: float, clock: float) -> void:
 					buf[o + 13] = cell
 					buf[o + 14] = 0.0
 					buf[o + 15] = 1.0
+			# Insignes : le champion et les proches du roi seulement ; sur toute la troupe, ils feraient un tapis.
+			var g := galons[i]
+			if (g > 0 or laurels[i] > 0) and (i == champion or absf(xs[i] - near_x) < 4.0 and absf(ys[i] - near_y) < 5.0):
+				men.n = n
+				var up := y - hop - atlas.tops[sheet] * scale - 2.0
+				if laurels[i] > 0:
+					var zoom := 1.5 if i == champion else 1.0
+					men.put(_laurel, SpriteBatch.OVERLAY, 0.0, 0.0, x, up, zoom, zoom, NONE)
+					up -= 18.0 * zoom
+				if g > 0:
+					men.put(_badge[g - 1], SpriteBatch.OVERLAY, 0.0, 0.0, x, up, 1.0, 1.0, NONE)
+				n = men.n
 		elif stun[i] > 0.3 and (_heavy[k] or i % 3 == 0) and n < CAPACITY - 4:
 			men.n = n
 			men.put(atlas.fx, SpriteBatch.OVERLAY, FX_STAR, 0.0, x, y - atlas.tops[sheet] * scale - 4.0, 1.0 if fmod(clock * 3.0 + i * 0.3, 1.0) < 0.5 else -1.0, 1.0, NONE)
@@ -347,6 +413,8 @@ func _special_keys(s: BattleSim) -> void:
 		_keys.append((int(ghost_at.y * 32.0) + 64 << 12) | GHOST)
 	if s.king_down > 0.0:
 		_keys.append((int(s.y[s.king] * 32.0) + 64 << 12) | HELMET)
+	if not s.banner.is_empty():
+		_keys.append((int(float(s.banner.y) * 32.0) + 63 << 12) | BANNER)
 	for i in trail.size():
 		_keys.append((int(trail[i].y * 32.0) + 60 << 12) | (TRAIL + i))
 
@@ -354,7 +422,10 @@ func _special_keys(s: BattleSim) -> void:
 func _draw_special(slot: int, s: BattleSim, cam_x: float, clock: float) -> void:
 	if slot >= TRAIL:
 		var t := trail[slot - TRAIL]
-		men.put(_king_sheet, SpriteBatch.OVERLAY, 0.5 + t.column, t.row, t.x * 40.0 - cam_x, 300.0 + t.y * 26.0, t.face, 1.0, Color(1.0, 0.75, 0.35, 0.7), t.a)
+		men.put(_king_sheet, SpriteBatch.OVERLAY, 0.5 + t.column, t.row, t.x * 40.0 - cam_x, 300.0 + t.y * 26.0 - t.hop, t.face, 1.0, Color(1.0, 0.75, 0.35, 0.7), t.a)
+	elif slot == BANNER:
+		var c := atlas.icon_at("banner", "king")
+		men.put(atlas.icons, SpriteBatch.OVERLAY, c.x, c.y, float(s.banner.x) * 40.0 - cam_x, 300.0 + float(s.banner.y) * 26.0 - 62.0 + roundf(sin(clock * 3.0)) * 2.0, 2.0, 2.0, NONE)
 	elif slot == HELMET:
 		var c := atlas.icon_at("king")
 		men.put(atlas.icons, SpriteBatch.OVERLAY, c.x, c.y, s.x[s.king] * 40.0 - cam_x, 300.0 + s.y[s.king] * 26.0 - 40.0 + sin(clock * 6.0) * 5.0, 1.0, 1.0, NONE)
@@ -388,19 +459,39 @@ func _draw_special(slot: int, s: BattleSim, cam_x: float, clock: float) -> void:
 		bodies.draw_flying(slot - FLYING, men, cam_x)
 
 
-## Image courante du roi : {row, column}.
+## Hauteur du roi pendant un bond, en pixels.
+func king_hop(s: BattleSim, blend: float) -> float:
+	if s.king_leap <= 0.0:
+		return 0.0
+	var k := clampf(1.0 - (s.king_leap - (blend - 1.0) * DT) / float(s.data.content.powers.leap.time), 0.0, 1.0)
+	return roundf(4.0 * k * (1.0 - k) * LEAP)
+
+
+## Image courante du roi : {colonne, rangée}.
 func king_frame(s: BattleSim, blend: float, clock: float) -> Vector2i:
-	var a := atlas.animations[_king_sheet]
+	var all := atlas.animations[_king_sheet]
+	var a: Dictionary = all.attack
+	if s.king_leap > 0.0 or s.king_dash > 0.0:
+		return Vector2i(a.hit_frame, a.row)
+	if s.king_spin > 0.0:
+		return Vector2i(a.hit_frame, a.row)
+	if s.king_charge > 0.0:
+		# Arme armée, tenue jusqu'au relâchement.
+		a = all.get("heavy", a)
+		return Vector2i(maxi(a.hit_frame - 1, 0), a.row)
+	if clock < _gesture_t and all.has(_gesture):
+		a = all[_gesture]
+		return Vector2i(a.hit_frame, a.row)
+	var w := king_wind
+	if king_kind == "heavy" and all.has("heavy"):
+		a = all.heavy
+	var hf: int = a.hit_frame
 	var e := (s.tick - s.atk_tick[s.king] - 1 + blend) * DT
-	var w: float = s.data.content.weapons[s.weapon].windup
-	var hf: int = a.attack.hit_frame
-	if s.king_dash > 0.0:
-		return Vector2i(hf, a.attack.row)
-	if e < w + minf((a.attack.frames - hf) / a.attack.fps, 0.22) and not s.king_block:
-		return Vector2i(clampi(int(e / w * hf), 0, hf) if e < w else mini(hf + int((e - w) * a.attack.fps), a.attack.frames - 1), a.attack.row)
+	if e < w + minf((a.frames - hf) / a.fps, 0.22 if king_kind != "heavy" else 0.34) and not s.king_block:
+		return Vector2i(clampi(int(e / w * hf), 0, hf) if e < w else mini(hf + int((e - w) * a.fps), a.frames - 1), a.row)
 	if s.moving[s.king]:
-		return Vector2i(int(clock * a.walk.fps) % int(a.walk.frames), a.walk.row)
-	return Vector2i(0, a.idle.row)
+		return Vector2i(int(clock * all.walk.fps) % int(all.walk.frames), all.walk.row)
+	return Vector2i(0, all.idle.row)
 
 
 func _draw_king(s: BattleSim, cam_x: float, blend: float, clock: float) -> void:
@@ -408,6 +499,11 @@ func _draw_king(s: BattleSim, cam_x: float, blend: float, clock: float) -> void:
 	var x := lerpf(s.px[i], s.x[i], blend) * 40.0 - cam_x
 	var y := 300.0 + lerpf(s.py[i], s.y[i], blend) * 26.0
 	var dir := 1.0 if s.face[i] >= 0 else -1.0
+	if s.king_spin > 0.0:
+		dir = 1.0 if fmod(clock * 7.0, 1.0) < 0.5 else -1.0
+	if s.king_charge >= float(s.bal.king.charge_time) - 0.001:
+		x += roundf(sin(clock * 50.0)) * 2.0
+	var hop := king_hop(s, blend)
 	var f := king_frame(s, blend, clock)
 	var since := s.tick - s.hit_tick[i]
 	var tint := Color(1.0, 0.45, 0.35, 0.55) if since < 4 else NONE
@@ -415,10 +511,10 @@ func _draw_king(s: BattleSim, cam_x: float, blend: float, clock: float) -> void:
 		tint = Color(1.0, 0.9, 0.6, 0.25 + 0.2 * sin(clock * 9.0))
 	front.n = 0
 	for batch: SpriteBatch in [men, front]:
-		batch.put(_king_sheet, SpriteBatch.KING, f.x + 0.5, f.y, x, y, dir, 1.0, tint, 1.0)
+		batch.put(_king_sheet, SpriteBatch.KING, f.x + 0.5, f.y + hop / 256.0, x, y - hop, dir, 1.0, tint, 1.0)
 	if s.king_block:
 		var fresh := clampf(1.0 - s.king_block_time / float(s.bal.king.parry_window), 0.0, 1.0)
 		front.put(atlas.fx, SpriteBatch.OVERLAY, FX_SHIELD_FRONT, 0.0, x + (22.0 + 8.0 * fresh) * dir, y - 38.0, dir * 1.5, 1.5, Color(1.0, 0.96, 0.8, 0.65 * fresh))
 	# Repère au-dessus du cimier.
-	front.put(atlas.fx, SpriteBatch.OVERLAY, FX_CHEVRON, 0.0, x, y - atlas.tops[_king_sheet] * atlas.scale - 14.0 + roundf(sin(clock * 4.0) * 1.5) * 2.0, 1.5, 1.5, NONE)
+	front.put(atlas.fx, SpriteBatch.OVERLAY, FX_CHEVRON, 0.0, x, y - hop - atlas.tops[_king_sheet] * atlas.scale - 14.0 + roundf(sin(clock * 4.0) * 1.5) * 2.0, 1.5, 1.5, NONE)
 	bars.append(Vector4(x, y + 12.0, s.hp[i] / s.max_hp[i], -64.0))

@@ -15,6 +15,13 @@ const STONE_HI := Color("3b2d21")
 const EDGE := Color("6b5026")
 const INK := Color(0.055, 0.04, 0.03, 0.92)
 
+## Par rareté (0 à 3) : la couleur double toujours le nom et le nombre de gemmes.
+const RARITY_COLORS: Array[Color] = [Color("a08358"), Color("9fd0e6"), Color("b98af0"), Color("fff3b8")]
+const RARITY_IDS: Array[String] = ["common", "rare", "epic", "divine"]
+const GOD_COLORS := {"ares": Color("d0503c"), "athena": Color("8fb4c8"), "zeus": Color("f6d47d"), "hephaestus": Color("ff8a3c"), "hades": Color("a678dd"), "hermes": Color("9fd08a")}
+## Ce que gagne chaque niveau d'un pouvoir, en clair.
+const POWER_GAIN := {"royal_guard": "plus large et plus longue", "banner": "plus large et plus long", "whirlwind": "plus fort et plus long"}
+
 const ORDERS: Array[Dictionary] = [
 	{"id": "phalanx", "name": "Phalange", "tip": "Bloque de face, deux rangs frappent. Lente, craint les zones."},
 	{"id": "assault", "name": "Assaut", "tip": "Dégâts ×1,5, chacun poursuit. Bloque peu, la ligne se disloque."},
@@ -50,9 +57,15 @@ const ROMAN: Array[String] = ["", " II", " III", " IV", " V", " VI", " VII", " V
 static var bold: Font
 static var black: Font
 static var digits: Font
+## Noms des spectateurs : Inter, puis les polices du système pour les autres alphabets.
+static var names: Font
 static var theme: Theme
+## Spectateurs de la partie ; null hors du jeu.
+static var viewers: Viewers
 static var _portraits := {}
 static var _manifest := {}
+static var _art := {}
+static var _skins := {}
 
 
 static func setup() -> void:
@@ -65,21 +78,41 @@ static func setup() -> void:
 	v.base_font = black
 	v.opentype_features = {TextServerManager.get_primary_interface().name_to_tag("tnum"): 1}
 	digits = v
+	var other := SystemFont.new()
+	other.font_names = ["Noto Sans", "Noto Sans CJK JP", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Thai", "Noto Sans Devanagari", "Segoe UI", "Yu Gothic UI",
+			"Malgun Gothic", "Microsoft YaHei UI", "Nirmala UI", "Leelawadee UI", "Arial Unicode MS", "Hiragino Sans", "Apple SD Gothic Neo", "WenQuanYi Zen Hei", "FreeSans"]
+	other.font_weight = 700
+	var n := FontVariation.new()
+	n.base_font = bold
+	n.fallbacks = [other]
+	names = n
+	if FileAccess.file_exists("res://assets/manifest.json"):
+		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/manifest.json"))
+		if raw is Dictionary:
+			_manifest = raw
 	theme = Theme.new()
 	theme.default_font = bold
 	theme.default_font_size = 24
-	for s: Array in [["normal", STONE_UP, EDGE, 2], ["hover", STONE_HI, GOLD, 2], ["pressed", STONE, GOLD, 3], ["disabled", STONE, Color(EDGE, 0.5), 2]]:
-		theme.set_stylebox(s[0], "Button", box(s[1], s[2], s[3]))
-		theme.set_stylebox(s[0], "CheckButton", box(s[1], s[2], s[3]))
-	var focus := box(Color(0, 0, 0, 0), CREAM, 3)
-	focus.set_expand_margin_all(3)
-	for t: String in ["Button", "CheckButton", "HSlider"]:
+	for state: String in ["normal", "hover", "pressed", "disabled"]:
+		theme.set_stylebox(state, "Button", skin("button_" + state))
+	theme.set_stylebox("hover_pressed", "Button", skin("button_pressed"))
+	for t: String in ["LineEdit", "TextEdit"]:
+		theme.set_stylebox("normal", t, box(STONE, EDGE, 2, 12))
+		theme.set_stylebox("focus", t, box(Color(0, 0, 0, 0), CREAM, 3, 12))
+		theme.set_color("font_color", t, CREAM)
+		theme.set_color("font_placeholder_color", t, Color(DIM, 0.7))
+		theme.set_color("caret_color", t, GOLD)
+		theme.set_font("font", t, names)
+	var focus := skin("focus")
+	for t: String in ["Button", "HSlider"]:
 		theme.set_stylebox("focus", t, focus)
 		for c: Array in [["font_color", CREAM], ["font_hover_color", Color.WHITE], ["font_pressed_color", GOLD], ["font_focus_color", CREAM],
 				["font_hover_pressed_color", GOLD], ["font_disabled_color", Color(DIM, 0.6)]]:
 			theme.set_color(c[0], t, c[1])
 	theme.set_color("font_color", "Label", CREAM)
-	theme.set_stylebox("panel", "PanelContainer", box(Color(STONE, 0.96), BRONZE, 2, 28))
+	var around := skin("panel").duplicate() as StyleBox
+	around.set_content_margin_all(36)
+	theme.set_stylebox("panel", "PanelContainer", around)
 	var rail := box(STONE, EDGE, 2, 0)
 	rail.content_margin_top = 8
 	rail.content_margin_bottom = 8
@@ -90,10 +123,6 @@ static func setup() -> void:
 	theme.set_stylebox("grabber", "VScrollBar", box(BRONZE, BRONZE, 0, 4))
 	theme.set_stylebox("grabber_highlight", "VScrollBar", box(GOLD, GOLD, 0, 4))
 	theme.set_stylebox("grabber_pressed", "VScrollBar", box(GOLD, GOLD, 0, 4))
-	if FileAccess.file_exists("res://assets/manifest.json"):
-		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/manifest.json"))
-		if raw is Dictionary:
-			_manifest = raw
 
 
 ## À la fermeture : les ressources statiques seraient signalées comme fuites.
@@ -101,7 +130,11 @@ static func release() -> void:
 	bold = null
 	black = null
 	digits = null
+	names = null
 	theme = null
+	viewers = null
+	_art.clear()
+	_skins.clear()
 	_portraits.clear()
 
 
@@ -113,6 +146,125 @@ static func box(bg: Color, border: Color, width := 2, margin := 10) -> StyleBoxF
 	s.set_content_margin_all(margin)
 	s.anti_aliasing = false
 	return s
+
+
+# ------------------------------------------------------------------ Habillage (section « ui » du manifest)
+
+static func spec(name: String) -> Dictionary:
+	return _manifest.get("ui", {}).get(name, {})
+
+
+## Image de l'interface agrandie en pixels nets ; null si elle manque.
+static func art(name: String, zoom := 2) -> Texture2D:
+	var key := "%s@%d" % [name, zoom]
+	if not _art.has(key):
+		var file: String = spec(name).get("file", "")
+		_art[key] = null
+		if file != "" and ResourceLoader.exists("res://assets/" + file):
+			var img := SpriteAtlas.load_image(file)
+			img.resize(img.get_width() * zoom, img.get_height() * zoom, Image.INTERPOLATE_NEAREST)
+			_art[key] = ImageTexture.create_from_image(img)
+	return _art[key]
+
+
+## Cadre extensible. Sans image : une boîte unie de même usage.
+static func skin(name: String) -> StyleBox:
+	if not _skins.has(name):
+		var t := art(name)
+		if t == null or not spec(name).has("margins"):
+			_skins[name] = _plain(name)
+		else:
+			var s := StyleBoxTexture.new()
+			s.texture = t
+			s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+			s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+			var pad: Array = spec(name).get("padding", spec(name).margins)
+			for side in 4:
+				s.set_texture_margin(side, float(spec(name).margins[side]) * 2.0)
+				s.set_content_margin(side, float(pad[side]) * 2.0)
+			s.set_expand_margin_all(float(spec(name).get("expand", 0)) * 2.0)
+			_skins[name] = s
+	return _skins[name]
+
+
+static func _plain(name: String) -> StyleBox:
+	match name:
+		"button_hover", "order_hover", "panel_light":
+			return box(STONE_HI, GOLD if name != "panel_light" else EDGE, 2)
+		"button_pressed", "order_active", "power_ready":
+			return box(STONE_UP, GOLD, 4)
+		"button_disabled", "order_wait", "power_empty":
+			return box(STONE, Color(EDGE, 0.5), 2)
+		"button_primary_normal":
+			return box(Color("6e1a17"), GOLD, 3)
+		"button_primary_hover", "button_primary_pressed":
+			return box(Color("8f2420"), CREAM, 3)
+		"focus", "card_focus":
+			var f := box(Color(0, 0, 0, 0), CREAM, 3)
+			f.set_expand_margin_all(4)
+			return f
+		"keycap":
+			return box(CREAM, Color("a8966f"), 2)
+		"panel", "title_band":
+			return box(Color(STONE, 0.96), BRONZE, 2)
+		"bar_life", "bar_fury", "bar_boss":
+			return box(INK, EDGE, 2)
+	return box(STONE_UP, EDGE, 2)
+
+
+static func primary(b: Button) -> Button:
+	for state: String in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(state, skin("button_primary_" + state))
+	return b
+
+
+## Bandeau de titre, centré en x.
+static func band(parent: Node, s: String, x: float, y: float, size := 44, color := CREAM) -> Label:
+	var w := ceilf((black.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 130.0) / 16.0) * 16.0
+	var p := Panel.new()
+	p.add_theme_stylebox_override("panel", skin("title_band"))
+	p.position = Vector2(roundf(x - w * 0.5), y)
+	p.size = Vector2(w, 88)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(p)
+	var l := label(p, s, Rect2(0, 0, w, 88), size, color, black, HORIZONTAL_ALIGNMENT_CENTER)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return l
+
+
+## Jauge : cadre « bar_* » et remplissage répété. La hauteur du cadre est celle de l'image.
+static func gauge(ci: CanvasItem, frame: String, r: Rect2, k: float, fill: String, plain: Color) -> void:
+	ci.draw_style_box(skin(frame), r)
+	var inner: Array = spec(frame).get("inner", [2, 2, 2, 2])
+	var at := Rect2(r.position + Vector2(inner[0], inner[1]) * 2.0, r.size - Vector2(float(inner[0]) + float(inner[2]), float(inner[1]) + float(inner[3])) * 2.0)
+	at.size.x = roundf(at.size.x * clampf(k, 0.0, 1.0) * 0.5) * 2.0
+	if at.size.x <= 0.0:
+		return
+	var t := art(fill)
+	if t:
+		ci.draw_texture_rect(t, at, true)
+	else:
+		ci.draw_rect(at, plain)
+	ci.draw_rect(Rect2(at.end.x - 2, at.position.y, 2, at.size.y), Color(1, 1, 1, 0.55))
+
+
+## Médaillon d'un dieu, centré : 128 ou 64 pixels. `off` : brisé, aucun serment tenu. Sans image : un disque et son initiale.
+static func medal(ci: CanvasItem, data: GameData, god: String, c: Vector2, side: float, tint := Color.WHITE, off := false) -> void:
+	var t := art("medal_%s%s" % [god, "_small" if side <= 64.0 else "_off" if off else ""])
+	if t:
+		ci.draw_texture(t, (c - t.get_size() * 0.5).round(), tint)
+		return
+	ci.draw_circle(c, side * 0.5, Color(STONE * tint, tint.a))
+	ci.draw_arc(c, side * 0.5 - 2.0, 0.0, TAU, 24, Color(GOD_COLORS[god] * tint, tint.a), 3.0)
+	var size := int(side * 0.42)
+	text(ci, black, String(data.content.gods[god].name).left(2), c + Vector2(0, size * 0.36), size, Color(GOD_COLORS[god] * tint, tint.a), HORIZONTAL_ALIGNMENT_CENTER, 0)
+
+
+static func diamond(ci: CanvasItem, c: Vector2, r: float, color: Color, full := true) -> void:
+	var pts := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)])
+	ci.draw_colored_polygon(pts, color if full else STONE)
+	pts.append(pts[0])
+	ci.draw_polyline(pts, color if full else Color(color, 0.8), 2.0)
 
 
 # ------------------------------------------------------------------ Images
@@ -155,12 +307,11 @@ static func text(ci: CanvasItem, font: Font, s: String, at: Vector2, size: int, 
 	return w
 
 
-## Plaque de pierre à filet de bronze, coins marqués.
-static func plaque(ci: CanvasItem, r: Rect2, border := EDGE, bg := Color(STONE, 0.93)) -> void:
-	ci.draw_rect(r, bg)
-	ci.draw_rect(r.grow(-1), border, false, 2.0)
-	for c: Vector2 in [r.position, Vector2(r.end.x - 6, r.position.y), Vector2(r.position.x, r.end.y - 6), r.end - Vector2(6, 6)]:
-		ci.draw_rect(Rect2(c, Vector2(6, 6)), BRONZE)
+## Plaque de pierre. Une couleur de bord autre que celle de la pierre ajoute un filet.
+static func plaque(ci: CanvasItem, r: Rect2, border := EDGE, _bg := STONE) -> void:
+	ci.draw_style_box(skin("panel_light"), r)
+	if border != EDGE and border != BRONZE:
+		ci.draw_rect(r.grow(-5), border, false, 2.0)
 
 
 static func bar(ci: CanvasItem, r: Rect2, k: float, color: Color) -> void:
@@ -173,9 +324,8 @@ static func bar(ci: CanvasItem, r: Rect2, k: float, color: Color) -> void:
 
 static func keycap(ci: CanvasItem, at: Vector2, s: String, size := 20) -> float:
 	var w := maxf(black.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 14, size + 10)
-	var r := Rect2(at, Vector2(w, size + 8))
-	ci.draw_rect(r, CREAM)
-	ci.draw_rect(Rect2(r.position.x, r.end.y - 3, w, 3), Color("a8966f"))
+	var r := Rect2(at, Vector2(w, size + 10))
+	ci.draw_style_box(skin("keycap"), r)
 	text(ci, black, s, r.position + Vector2(w * 0.5, size + 1), size, STONE, HORIZONTAL_ALIGNMENT_CENTER, 0)
 	return w
 
@@ -246,11 +396,11 @@ static func picture(parent: Node, t: Texture2D, r: Rect2) -> TextureRect:
 	return p
 
 
-static func panel(parent: Node, r: Rect2, border := BRONZE, bg := Color(STONE, 0.95)) -> Panel:
+static func panel(parent: Node, r: Rect2, name := "panel") -> Panel:
 	var p := Panel.new()
 	p.position = r.position
 	p.size = r.size
-	p.add_theme_stylebox_override("panel", box(bg, border))
+	p.add_theme_stylebox_override("panel", skin(name))
 	parent.add_child(p)
 	return p
 
@@ -292,6 +442,24 @@ static func soldier(data: GameData, i: int) -> String:
 	return names[k] + ROMAN[mini(group, ROMAN.size() - 1)]
 
 
+## Nom affiché de l'homme i : celui du spectateur qui l'incarne, sinon le sien.
+static func man(data: GameData, i: int) -> String:
+	var n := viewers.name_of(i) if viewers else ""
+	return n if n != "" else soldier(data, i)
+
+
+static func is_viewer(i: int) -> bool:
+	return viewers != null and viewers.name_of(i) != ""
+
+
+## Prochain seuil de serment d'un dieu ; 0 si tous sont atteints.
+static func oath_goal(data: GameData, god: String, points: int) -> int:
+	for o: Dictionary in data.content.gods[god].oaths:
+		if points < int(o.at):
+			return int(o.at)
+	return 0
+
+
 static func enemy(id: String, n := 1) -> String:
 	var e: Array = ENEMIES.get(id, [id, id, ""])
 	return e[0] if n < 2 else e[1]
@@ -302,9 +470,30 @@ static func reward(data: GameData, quest: Dictionary) -> Array[String]:
 	var kind: String = quest.unlock[0]
 	var id: String = quest.unlock[1]
 	var table: Dictionary = data.bal.builds if kind == "build" else data.content[kind + "s"]
-	return [{"weapon": "Arme", "boon": "Faveur", "build": "Construction"}[kind], table[id].name, id]
+	return [{"weapon": "Arme", "boon": "Faveur", "build": "Construction", "power": "Pouvoir"}[kind], table[id].name, id]
 
 
 ## « Bronze manquant : 12 ». Vide si tout est disponible.
 static func missing(cost: float, have: float, what: String) -> String:
 	return "" if have >= cost else "Il manque %s de %s" % [grouped(ceili(cost - have)), what]
+
+
+## Plus grande taille, au plus `size`, à laquelle le texte tient dans `width`.
+static func fit_size(font: Font, s: String, width: float, size: int, least := 16) -> int:
+	while size > least and font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
+		size -= 1
+	return size
+
+
+## Portrait de l'homme i, dans sa tenue. S'il est roi, avec son arme.
+static func likeness(i: int, king := false, weapon := "spear") -> Texture2D:
+	if king:
+		var t := portrait("king_" + weapon)
+		return t if t else portrait("king")
+	var t := portrait(CrowdView.look_of(i))
+	return t if t else portrait("hoplite")
+
+
+## « d'Arès », « de Zeus ».
+static func of(name_: String) -> String:
+	return ("d'" if name_.left(1) in ["A", "É", "H"] else "de ") + name_

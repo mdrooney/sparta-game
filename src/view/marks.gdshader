@@ -143,6 +143,54 @@ void fragment() {
 		a = uv.x * (1.0 - abs(q.y)) * (1.0 - k);
 		a = floor(a * 5.0 + 0.5) / 5.0;
 	}
+	if (shape == 16) { // souffle en cône ; extra = demi-angle
+		float ang = abs(atan(q.y, q.x));
+		if (d < 1.0 && ang < extra) {
+			float head = 1.0 - (1.0 - k) * (1.0 - k);
+			float wave = fract(d * 3.2 - head * 3.0);
+			float front = step(abs(d - head), 0.07);
+			a = d < head ? max(0.16 + 0.55 * step(0.68, wave) * step(0.25, d), front) : 0.0;
+			a = max(a, step(extra - ang, 0.035 / max(d, 0.1)) * step(d, head) * 0.8);
+			a *= 1.0 - k * k;
+			c = front > 0.5 ? vec3(1.0, 0.99, 0.92) : c;
+		}
+	} else if (shape == 17) { // jauge de charge au pied du roi : k = remplissage, extra = 1 si pleine
+		float turn = fract(atan(q.x, -q.y) / TAU + 1.0);
+		float ring = step(0.78, d) * step(d, 0.97);
+		float rim = step(0.72, d) * step(d, 1.0) - ring;
+		a = ring * (turn < k ? 1.0 : 0.30) + rim * 0.85;
+		c = rim > 0.5 ? vec3(0.06, 0.03, 0.02) : (turn < k ? c : vec3(0.20, 0.12, 0.08));
+		if (extra > 0.5 && ring > 0.5) {
+			c = fract(turn * 12.0 - TIME * 3.0) < 0.35 ? vec3(1.0, 1.0, 0.94) : c;
+		}
+	} else if (shape == 18) { // zone tenue : garde royale, étendard ; frise qui tourne, extra = sens
+		float turn = fract(atan(q.y, q.x) / TAU + 1.0);
+		float ring = step(1.0 - px * 2.0, d) * step(d, 1.0);
+		float t = fract(turn * floor(size.x / 22.0) + TIME * 0.5 * extra);
+		float band = step(1.0 - px * 7.0, d) * step(d, 1.0 - px * 3.0) * step(t, 0.55);
+		a = d < 1.0 ? max(max(ring * 0.95, band * 0.75), 0.05 + 0.12 * d * d) : 0.0;
+	} else if (shape == 19) { // tourbillon : deux lames qui tournent
+		float ang = atan(q.y, q.x) / TAU;
+		float arm = fract((ang + TIME * 2.6) * 2.0);
+		if (d < 1.0 && d > 0.38) {
+			float edge = smoothstep(0.38, 0.7, d);
+			a = arm > 0.45 ? (arm - 0.45) / 0.55 * edge : 0.0;
+			a = floor(a * 5.0 + 0.5) / 5.0;
+			c = d > 0.86 && arm > 0.7 ? vec3(1.0, 0.98, 0.90) : c;
+			a *= d > 0.86 ? 1.0 : 0.7;
+		}
+	} else if (shape == 20) { // sol fendu par la massue
+		float ang = atan(q.y, q.x) / TAU + 0.5;
+		float n = floor(ang * 11.0);
+		float mid = (n + 0.5) / 11.0 + (hash(n + floor(d * 7.0) + seed * 40.0) - 0.5) * 0.045;
+		float w = 0.11 * (1.0 - d) / max(d, 0.12) * 0.12 + 0.004;
+		float far = 0.55 + 0.45 * hash(n * 3.0 + seed * 9.0);
+		a = d < far * min(k * 6.0, 1.0) && abs(ang - mid) < w ? 1.0 - smoothstep(0.5, 1.0, k) : 0.0;
+	} else if (shape == 21) { // impact de bouclier : disque plein qui s'ouvre
+		float hole = k * 1.05;
+		a = d < 1.0 && d > hole ? 1.0 - k * k : 0.0;
+		a = floor(a * 6.0 + 0.5) / 6.0;
+	}
 	if (a <= 0.01) {
 		discard;
 	}

@@ -1,4 +1,4 @@
-## Réglages : volumes, flashs réduits, secousses, plein écran. Appliqués aussitôt, enregistrés dans le profil.
+## Réglages : volumes, flashs réduits, secousses, chiffres de dégâts, plein écran. Appliqués aussitôt ; profil ou préférences de la machine.
 class_name SettingsPanel
 extends Control
 
@@ -7,6 +7,7 @@ signal fullscreen(on: bool)
 signal closed
 
 var profile: Profile
+var prefs: Prefs
 
 var _box: Control
 var _first: Control
@@ -26,14 +27,17 @@ func open(p: Profile, full: bool) -> void:
 	(_box as ColorRect).color = Color(0.05, 0.035, 0.025, 0.8)
 	_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_box)
-	var panel := UiKit.panel(_box, Rect2(560, 220, 800, 640))
+	var panel := UiKit.panel(_box, Rect2(560, 180, 800, 720))
 	UiKit.label(panel, "RÉGLAGES", Rect2(0, 30, 800, 60), 44, UiKit.CREAM, UiKit.black, HORIZONTAL_ALIGNMENT_CENTER)
 	_first = _slider(panel, "Musique", "music", 120)
 	_slider(panel, "Bruitages", "sfx", 194)
 	_toggle(panel, "Flashs réduits", "Atténue les éclats lumineux", profile.settings.reduced_flash, 280, func(on: bool) -> void: _store("reduced_flash", on))
 	_toggle(panel, "Secousses de l'écran", "Lors des chocs et des charges", profile.settings.shake, 360, func(on: bool) -> void: _store("shake", on))
-	_toggle(panel, "Plein écran", "Aussi avec F11", full, 440, func(on: bool) -> void: fullscreen.emit(on))
-	UiKit.button(panel, "Retour", Rect2(270, 548, 260, 60), closed.emit, 26)
+	_toggle(panel, "Chiffres de dégâts", "Pour les gros coups du roi", prefs.numbers, 440, func(on: bool) -> void:
+		prefs.store("numbers", on)
+		changed.emit())
+	_toggle(panel, "Plein écran", "Aussi avec F11", full, 520, func(on: bool) -> void: fullscreen.emit(on))
+	UiKit.button(panel, "Retour", Rect2(270, 622, 260, 60), closed.emit, 26)
 	show()
 	_first.grab_focus()
 

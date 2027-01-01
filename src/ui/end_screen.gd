@@ -16,7 +16,7 @@ var _box: Control
 var _first: Button
 var _scroll: ScrollContainer
 var _stele: Control
-var _rows: Array[Dictionary] = []     ## {name, wave, king}
+var _rows: Array[Dictionary] = []     ## {id, wave, king}
 var _auto := true
 var _at := 0.0
 
@@ -48,9 +48,11 @@ func open(c: Campaign, record: bool, placed: Dictionary, unsaved: bool) -> void:
 	_kills()
 	_facts(placed)
 	_losses()
+	_build()
 	_unlocks()
 	_names()
 	_first = UiKit.button(_box, "Rejouer", Rect2(1330, 986, 270, 66), _leave.bind(again), 28)
+	UiKit.primary(_first)
 	UiKit.button(_box, "Titre", Rect2(1610, 986, 270, 66), _leave.bind(title), 28)
 	show()
 	_first.grab_focus()
@@ -82,15 +84,39 @@ func _tiles(record: bool, unsaved: bool) -> void:
 	for t: Array in [["Score", UiKit.grouped(campaign.score()), best, record and not unsaved],
 			["Ennemis tués", UiKit.grouped(int(s.stats.get("kills", 0.0))), "en %s" % UiKit.clock(minutes), false],
 			["Par le roi", UiKit.grouped(int(s.stats.get("king_kills", 0.0))), "%d %% du total" % roundi(100.0 * s.stats.get("king_kills", 0.0) / maxf(s.stats.get("kills", 0.0), 1.0)), false]]:
-		var p := UiKit.panel(_box, Rect2(x, 156, 404, 132), UiKit.GOLD if t[3] else UiKit.EDGE, UiKit.STONE_UP)
-		UiKit.label(p, t[0], Rect2(20, 10, 370, 28), 20, UiKit.DIM)
-		UiKit.label(p, t[1], Rect2(20, 32, 370, 62), 50, UiKit.CREAM, UiKit.digits)
-		UiKit.label(p, t[2], Rect2(20, 94, 370, 30), 20, UiKit.GOLD if t[3] else UiKit.DIM)
-		x += 418.0
+		var p := UiKit.panel(_box, Rect2(x, 148, 290, 132), "order_active" if t[3] else "panel_light")
+		UiKit.label(p, t[0], Rect2(28, 14, 240, 28), 20, UiKit.DIM)
+		UiKit.label(p, t[1], Rect2(28, 34, 250, 60), 42, UiKit.CREAM, UiKit.digits)
+		UiKit.label(p, t[2], Rect2(28, 88, 250, 30), 17, UiKit.GOLD if t[3] else UiKit.DIM)
+		x += 300.0
+	_best()
+
+
+## Le meilleur des trois cents, le roi mis à part s'il en est un autre : portrait, nom, tués.
+func _best() -> void:
+	var i := campaign.best_soldier()
+	var p := UiKit.panel(_box, Rect2(940, 148, 340, 132), "order_active")
+	p.draw.connect(func() -> void:
+		UiKit.fit(p, UiKit.likeness(i, i == campaign.sim.king, campaign.sim.weapon), Rect2(10, 12, 84, 108))
+		UiKit.text(p, UiKit.bold, "Meilleur des trois cents", Vector2(104, 34), 18, UiKit.DIM, HORIZONTAL_ALIGNMENT_LEFT, 0)
+		var n := UiKit.man(campaign.data, i)
+		UiKit.text(p, UiKit.names, n, Vector2(104, 68), UiKit.fit_size(UiKit.names, n, 222.0, 26, 13), UiKit.GOLD, HORIZONTAL_ALIGNMENT_LEFT, 0)
+		UiKit.text(p, UiKit.black, UiKit.plural(campaign.sim.kills[i], "tué", "tués"), Vector2(104, 104), 26, UiKit.CREAM, HORIZONTAL_ALIGNMENT_LEFT, 0))
+
+
+func _build() -> void:
+	_heading("Votre build", Vector2(40, 762))
+	BuildStrip.summary(_box, campaign, Rect2(40, 796, 800, 108))
+	var p := UiKit.panel(_box, Rect2(850, 796, 430, 108), "panel_light")
+	if campaign.boons.is_empty():
+		UiKit.label(p, "Aucune faveur", Rect2(0, 38, 430, 30), 20, UiKit.DIM, null, HORIZONTAL_ALIGNMENT_CENTER)
+	# Deux rangées, resserrées si les faveurs sont nombreuses.
+	var per := maxi(ceili(campaign.boons.size() / 2.0), 8)
+	BuildStrip.boon_icons(p, campaign, Vector2(14, 14), per, Vector2(minf(50.0, 400.0 / per), 42))
 
 
 func _kills() -> void:
-	_heading("Ennemis tués", Vector2(40, 312))
+	_heading("Ennemis tués", Vector2(40, 296))
 	var list: Array = []
 	for id in campaign.sim.enemy_ids:
 		var n := int(campaign.sim.stats.get("kills_" + id, 0.0))
@@ -98,9 +124,9 @@ func _kills() -> void:
 			list.append([id, n])
 	list.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
 	if list.is_empty():
-		UiKit.label(_box, "Aucun", Rect2(40, 352, 300, 30), 22, UiKit.DIM)
+		UiKit.label(_box, "Aucun", Rect2(40, 334, 300, 30), 22, UiKit.DIM)
 	for i in list.size():
-		var at := Vector2(40 + (i % 2) * 300, 350 + (i / 2) * 46)
+		var at := Vector2(40 + (i % 2) * 300, 330 + (i / 2) * 44)
 		var pic := UiKit.picture(_box, UiKit.portrait(list[i][0]), Rect2(at.x, at.y, 44, 42))
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		UiKit.label(_box, UiKit.grouped(list[i][1]), Rect2(at.x + 50, at.y + 6, 62, 30), 22, UiKit.CREAM, UiKit.digits, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -108,7 +134,7 @@ func _kills() -> void:
 
 
 func _facts(placed: Dictionary) -> void:
-	_heading("Faits d'armes", Vector2(680, 312))
+	_heading("Faits d'armes", Vector2(680, 296))
 	var s := campaign.sim
 	var walls := int(s.stats.get("walls_built", 0.0))
 	var lines: Array = [["Rois tombés", str(s.fallen.filter(func(f: Dictionary) -> bool: return f.king).size())],
@@ -121,19 +147,19 @@ func _facts(placed: Dictionary) -> void:
 			best = h
 	if not best.is_empty():
 		lines.append(["Plus belle vague", "la %de : %d tués, %s" % [best.wave, best.kills, UiKit.plural(best.losses, "perte", "pertes")] if best.wave > 1 else "la 1re : %d tués, %s" % [best.kills, UiKit.plural(best.losses, "perte", "pertes")]])
-	var y := 350.0
+	var y := 332.0
 	for l: Array in lines:
 		UiKit.label(_box, l[0], Rect2(680, y, 250, 30), 20, UiKit.DIM)
 		UiKit.label(_box, l[1], Rect2(900, y, 380, 30), 20, UiKit.CREAM, UiKit.black, HORIZONTAL_ALIGNMENT_RIGHT)
-		y += 38.0
+		y += 36.0
 
 
 ## Pertes par vague : une barre par vague, valeur au-dessus.
 func _losses() -> void:
-	_heading("Hommes tombés, vague par vague", Vector2(40, 612))
+	_heading("Hommes tombés, vague par vague", Vector2(40, 562))
 	var chart := Control.new()
-	chart.position = Vector2(40, 650)
-	chart.size = Vector2(1240, 200)
+	chart.position = Vector2(40, 594)
+	chart.size = Vector2(1240, 160)
 	chart.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_box.add_child(chart)
 	chart.draw.connect(func() -> void:
@@ -144,12 +170,12 @@ func _losses() -> void:
 		for h in hist:
 			top = maxi(top, h.losses)
 		var step := minf(1240.0 / hist.size(), 96.0)
-		var base := 168.0
+		var base := 130.0
 		chart.draw_rect(Rect2(0, base, 1240, 2), UiKit.EDGE)
 		for i in hist.size():
 			var h: Dictionary = hist[i]
 			var x := i * step
-			var tall := roundf(134.0 * h.losses / top)
+			var tall := roundf(100.0 * h.losses / top)
 			chart.draw_rect(Rect2(x + 4, base - tall, step - 8, tall), UiKit.CARMINE)
 			if step >= 30.0 or h.losses == top:
 				UiKit.text(chart, UiKit.digits, str(h.losses), Vector2(x + step * 0.5, base - tall - 7), 18, UiKit.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 0)
@@ -158,32 +184,32 @@ func _losses() -> void:
 
 
 func _unlocks() -> void:
-	_heading("Exploits réussis pendant cette partie", Vector2(40, 872))
+	_heading("Exploits réussis pendant cette partie", Vector2(40, 916))
 	var list := campaign.unlocked_now
 	if list.is_empty():
-		UiKit.label(_box, "Aucun cette fois. La liste est au titre, dans « Exploits ».", Rect2(40, 910, 1200, 32), 22, UiKit.DIM)
+		UiKit.label(_box, "Aucun cette fois. La liste est au titre, dans « Exploits ».", Rect2(40, 954, 1200, 32), 22, UiKit.DIM)
 	var shown := mini(list.size(), 6)
 	for i in shown:
 		var reward := UiKit.reward(campaign.data, list[i])
-		var p := UiKit.panel(_box, Rect2(40 + (i % 3) * 418, 908 + (i / 3) * 72, 404, 64), UiKit.GOLD, UiKit.STONE_UP)
+		var p := UiKit.panel(_box, Rect2(40 + (i % 3) * 418, 950 + (i / 3) * 62, 404, 58), "panel_light")
 		if i == 5 and list.size() > 6:
-			UiKit.label(p, "et %d autres" % (list.size() - 5), Rect2(20, 6, 370, 28), 19, UiKit.CREAM, UiKit.black)
-			UiKit.label(p, "à voir au titre, dans « Exploits »", Rect2(20, 32, 370, 28), 18, UiKit.DIM)
+			UiKit.label(p, "et %d autres" % (list.size() - 5), Rect2(20, 4, 370, 28), 19, UiKit.CREAM, UiKit.black)
+			UiKit.label(p, "à voir au titre, dans « Exploits »", Rect2(20, 29, 370, 28), 18, UiKit.DIM)
 			break
-		UiKit.picture(p, UiKit.icon(reward[2]), Rect2(10, 8, 48, 48))
-		UiKit.label(p, list[i].name, Rect2(70, 6, 330, 28), 19, UiKit.CREAM, UiKit.black)
-		UiKit.label(p, reward[1], Rect2(70, 32, 330, 28), 18, UiKit.GOLD)
+		UiKit.picture(p, UiKit.icon(reward[2]), Rect2(18, 13, 32, 32))
+		UiKit.label(p, list[i].name, Rect2(66, 4, 330, 28), 19, UiKit.CREAM, UiKit.black)
+		UiKit.label(p, reward[1], Rect2(66, 29, 330, 28), 18, UiKit.GOLD)
 
 
 func _names() -> void:
 	var s := campaign.sim
 	_rows.clear()
 	for f in s.fallen:
-		_rows.append({"name": UiKit.soldier(campaign.data, f.id), "wave": f.wave, "king": f.king})
+		_rows.append({"id": f.id, "wave": f.wave, "king": f.king})
 	for i in BattleSim.FOE:
 		if s.alive[i]:
-			_rows.append({"name": UiKit.soldier(campaign.data, i), "wave": 0, "king": i == s.king})
-	var p := UiKit.panel(_box, Rect2(1330, 26, 550, 940), UiKit.BRONZE, Color("241b14"))
+			_rows.append({"id": i, "wave": 0, "king": i == s.king})
+	var p := UiKit.panel(_box, Rect2(1330, 26, 550, 940))
 	UiKit.label(p, "LES TROIS CENTS", Rect2(0, 20, 550, 44), 32, UiKit.CREAM, UiKit.black, HORIZONTAL_ALIGNMENT_CENTER)
 	UiKit.label(p, "dans l'ordre où ils sont tombés", Rect2(0, 62, 550, 30), 20, UiKit.DIM, null, HORIZONTAL_ALIGNMENT_CENTER)
 	_scroll = ScrollContainer.new()
@@ -212,7 +238,10 @@ func _draw_names() -> void:
 			last_wave = _rows[i - 1].wave
 		if r.wave != last_wave and i > 0:
 			_stele.draw_rect(Rect2(8, i * LINE, 480, 1), UiKit.EDGE)
-		UiKit.text(_stele, UiKit.black if r.king else UiKit.bold, r.name, Vector2(12, y), 22, UiKit.GOLD if r.king else UiKit.CREAM, HORIZONTAL_ALIGNMENT_LEFT, 0)
+		var viewer := UiKit.is_viewer(r.id)
+		if viewer:
+			UiKit.diamond(_stele, Vector2(16, y - 7), 6.0, UiKit.GOLD)
+		UiKit.text(_stele, UiKit.names if viewer else UiKit.black if r.king else UiKit.bold, UiKit.man(campaign.data, r.id), Vector2(30 if viewer else 12, y), 22, UiKit.GOLD if r.king else UiKit.CREAM, HORIZONTAL_ALIGNMENT_LEFT, 0)
 		UiKit.text(_stele, UiKit.bold, ("roi, " if r.king else "") + ("vague %d" % r.wave if r.wave > 0 else "debout"), Vector2(484, y), 19, UiKit.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 0)
 
 

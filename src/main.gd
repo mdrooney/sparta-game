@@ -1,4 +1,4 @@
-## Déroulé du jeu : titre, bataille à pas fixe, faveur, camp, fin, pause. Relie la simulation au rendu, au son et à l'interface.
+## Déroulé du jeu : titre, bataille à pas fixe, podium, faveur, camp, fin, pause. Relie la simulation au rendu, au son et à l'interface.
 extends Node
 
 enum Screen { TITLE, RUN, END }
@@ -16,6 +16,7 @@ var seed_ := -1
 
 var data: GameData
 var profile: Profile
+var prefs: Prefs
 var campaign: Campaign
 var screen := Screen.TITLE
 var paused := false
@@ -28,7 +29,10 @@ var audio: GameAudio
 var input: PlayerInput
 var hints := Hints.new()
 var hud: BattleHud
+var labels: LabelsView
 var banner: QuestBanner
+var oath: OathBanner
+var podium: PodiumScreen
 var boon: BoonScreen
 var camp: CampScreen
 var title: TitleScreen
@@ -36,7 +40,10 @@ var quests: QuestsScreen
 var options: SettingsPanel
 var pause: PauseMenu
 var end: EndScreen
+var audience: ViewersScreen
 var debug: DebugPanel
+var viewers := Viewers.new()
+var chat := TwitchChat.new()
 
 var _under: CanvasLayer
 var _acc := 0.0
@@ -52,6 +59,8 @@ func _ready() -> void:
 	UiKit.setup()
 	data = GameData.load_files()
 	profile = Profile.load_from(data, save_path)
+	prefs = Prefs.load_from(window_path)
+	UiKit.viewers = viewers
 	input = PlayerInput.new()
 	input.over_ui = func(p: Vector2) -> bool: return screen == Screen.RUN and hud.order_at(p) != ""
 	add_child(input)
@@ -63,6 +72,8 @@ func _ready() -> void:
 	var over := CanvasLayer.new()
 	over.layer = 5
 	add_child(over)
+	labels = LabelsView.new()
+	labels.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud = BattleHud.new()
 	hud.input = input
 	hud.hints = hints
@@ -71,10 +82,14 @@ func _ready() -> void:
 	camp.input = input
 	boon = BoonScreen.new()
 	boon.input = input
+	podium = PodiumScreen.new()
+	podium.input = input
+	oath = OathBanner.new()
+	oath.data = data
 	debug = DebugPanel.new()
 	banner = QuestBanner.new()
 	banner.data = data
-	for c: Control in [hud, camp, boon, banner, debug]:
+	for c: Control in [labels, hud, camp, boon, podium, oath, banner, debug]:
 		_under.add_child(c)
 	title = TitleScreen.new()
 	title.data = data
@@ -85,10 +100,17 @@ func _ready() -> void:
 	pause = PauseMenu.new()
 	quests = QuestsScreen.new()
 	options = SettingsPanel.new()
-	for c: Control in [title, end, pause, quests, options]:
+	options.prefs = prefs
+	audience = ViewersScreen.new()
+	audience.viewers = viewers
+	audience.chat = chat
+	audience.prefs = prefs
+	audience.input = input
+	for c: Control in [title, end, pause, quests, options, audience]:
 		over.add_child(c)
 	_connect()
-	_restore_window()
+	if not prefs.fullscreen:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MAXIMIZED)
 	get_window().focus_exited.connect(_on_focus_lost)
 	Input.joy_connection_changed.connect(_on_pad_changed)
 	get_viewport().gui_focus_changed.connect(_on_focus_moved)
@@ -102,6 +124,7 @@ func _notification(what: int) -> void:
 
 
 func _exit_tree() -> void:
+	chat.close()
 	UiKit.release()
 
 
@@ -109,6 +132,7 @@ func _connect() -> void:
 	title.start.connect(func() -> void: start_run())
 	title.quests.connect(func() -> void: _open_quests(null))
 	title.options.connect(_open_options)
+	title.audience.connect(_open_audience)
 	title.quit.connect(func() -> void: get_tree().quit())
 	title.chosen.connect(audio.play.bind("ui"))
 	title.denied.connect(_on_denied)
@@ -119,9 +143,26 @@ func _connect() -> void:
 	pause.resume.connect(func() -> void: set_paused(false))
 	pause.quests.connect(func() -> void: _open_quests(campaign))
 	pause.options.connect(_open_options)
+	pause.audience.connect(_open_audience)
 	pause.give_up.connect(_give_up)
 	boon.taken.connect(_take_boon)
+	boon.skipped.connect(func() -> void:
+		if campaign.skip_offer():
+			audio.play("buy")
+			_after_pick())
 	boon.rerolled.connect(audio.play.bind("buy"))
+	boon.banished.connect(audio.play.bind("banish"))
+	boon.revealed.connect(func(rarity: int) -> void: audio.play("reveal_%d" % rarity))
+	podium.done.connect(_open_boon)
+	podium.step_shown.connect(func(place: int) -> void: audio.play("champion" if place == 0 else "podium"))
+	chat.message.connect(viewers.on_message)
+	viewers.enlisted.connect(func(names: PackedStringArray) -> void:
+		if screen == Screen.RUN and not viewers.hidden:
+			hud.joined(names))
+	audience.closed.connect(_close_overlay)
+	audience.changed.connect(_apply_settings)
+	audience.mask.connect(_mask_names)
+	camp.audience.connect(_open_audience)
 	boon.denied.connect(_on_denied)
 	camp.start_wave.connect(_start_wave)
 	camp.bought.connect(func(_kind: String) -> void: audio.play("buy"))
@@ -157,7 +198,9 @@ func _new_campaign(for_profile: Profile) -> void:
 	debug.campaign = campaign
 	debug.invincible = false
 	hud.bind(campaign)
+	labels.bind(campaign, world)
 	banner.clear()
+	oath.clear()
 	_apply_settings()
 	_acc = 0.0
 	_over_t = 0.0
@@ -172,7 +215,7 @@ func show_title() -> void:
 	paused = false
 	# Le titre ne touche pas au profil : cette troupe-là n'est qu'un décor.
 	_new_campaign(Profile.load_from(data, ""))
-	for c: Control in [hud, camp, boon, debug, pause, end, quests, options]:
+	for c: Control in [hud, labels, camp, boon, podium, debug, pause, end, quests, options, audience]:
 		c.hide()
 	title.open()
 	audio.set_mood("title")
@@ -182,10 +225,13 @@ func start_run() -> void:
 	screen = Screen.RUN
 	paused = false
 	boon.frozen = false
+	podium.frozen = false
 	_new_campaign(profile)
-	for c: Control in [title, end, pause, quests, options, debug, camp, boon]:
+	viewers.bind(campaign.sim) # avant la première vague : les noms sont là dès le début
+	for c: Control in [title, end, pause, quests, options, audience, debug, camp, boon, podium]:
 		c.hide()
 	hud.show()
+	labels.show()
 	hints.start(campaign.sim, not profile.settings.tutorial_seen)
 	audio.play("ui")
 	_start_wave()
@@ -206,11 +252,13 @@ func _sync_phase() -> void:
 	_acc = 0.0
 	input.reset()
 	boon.hide()
+	podium.hide()
 	match campaign.phase:
 		Campaign.Phase.BATTLE:
 			camp.close()
 			world.focus_x = -1.0
 			hud.show()
+			labels.show()
 			_release_focus()
 			var boss := campaign.sim.is_boss_wave(campaign.wave)
 			hud.notice("VAGUE %d" % campaign.wave, "Un colosse approche." if boss else UiKit.plural(campaign.sim.wave_total, "ennemi en marche", "ennemis en marche"),
@@ -219,11 +267,18 @@ func _sync_phase() -> void:
 			audio.play("wave_start")
 		Campaign.Phase.BOON:
 			_release_focus()
-			boon.open(campaign)
+			hud.hide()
+			labels.hide()
 			audio.set_mood("camp")
 			audio.play("wave_won")
+			for e: Dictionary in campaign.report.get("podium", []):
+				if e.champion:
+					world.set_champion(e.id)
+			if not podium.open(campaign):
+				_open_boon()
 		Campaign.Phase.CAMP:
 			hud.hide()
+			labels.hide()
 			_camp_x = campaign.sim.x[campaign.sim.king]
 			camp.advice = hints.active and campaign.wave == 1
 			camp.open(campaign)
@@ -241,18 +296,40 @@ func _release_focus() -> void:
 		f.release_focus()
 
 
-func _take_boon(id: String) -> void:
-	if campaign.take_boon(id):
+## Après le podium. Les réengagés ne reçoivent leur homme qu'ici : le podium garde les noms de la bataille.
+func _open_boon() -> void:
+	viewers.on_wave_end()
+	if campaign.phase == Campaign.Phase.BOON:
+		boon.open(campaign)
+		boon.frozen = paused
+
+
+func _take_boon(id: String, slot := 0) -> void:
+	if campaign.take_boon(id, slot):
 		audio.play("boon")
+		_after_pick()
+
+
+## Un pouvoir est suivi d'une faveur, une faveur parfois d'une seconde : l'écran se rouvre.
+func _after_pick() -> void:
+	while not campaign.new_oaths.is_empty():
+		oath.push(campaign.new_oaths.pop_front())
+		audio.play("oath")
+	if campaign.phase == Campaign.Phase.BOON:
+		boon.open(campaign)
+	else:
 		_sync_phase()
 
 
 func _finish() -> void:
 	screen = Screen.END
 	hud.hide()
+	labels.hide()
 	debug.hide()
 	camp.close()
 	boon.hide()
+	podium.hide()
+	oath.clear()
 	end.open(campaign, profile.last_was_record and not debug_used, placed, debug_used)
 
 
@@ -269,6 +346,7 @@ func set_paused(on: bool, reason := "") -> void:
 		return
 	paused = on
 	boon.frozen = on
+	podium.frozen = on
 	input.reset()
 	if on:
 		pause.open(campaign, input, reason)
@@ -276,6 +354,7 @@ func set_paused(on: bool, reason := "") -> void:
 		pause.hide()
 		quests.hide()
 		options.hide()
+		audience.hide()
 		_release_focus()
 		if input.using_pad:
 			_focus_current()
@@ -291,16 +370,34 @@ func _open_options() -> void:
 	options.open(profile, _is_fullscreen())
 
 
+func _open_audience() -> void:
+	audio.play("ui")
+	audience.open()
+
+
+## Tous les noms de spectateurs disparaissent, y compris des annonces déjà affichées.
+func _mask_names() -> void:
+	viewers.hidden = not viewers.hidden
+	if viewers.hidden:
+		hud.forget_names()
+	if audience.visible:
+		audience.refresh()
+	elif screen == Screen.RUN and hud.visible:
+		hud.notice("NOMS MASQUÉS" if viewers.hidden else "NOMS AFFICHÉS", "F9 pour changer", UiKit.DIM, 1.4)
+
+
 func _close_overlay() -> void:
 	audio.play("ui")
 	quests.hide()
 	options.hide()
+	audience.hide()
+	input.reset()
 	_focus_current()
 
 
 ## Donne le focus au premier élément de l'écran affiché.
 func _focus_current() -> void:
-	for c: Control in [options, quests, pause, end, title, boon, camp]:
+	for c: Control in [audience, options, quests, pause, end, title, boon, camp]:
 		if c.visible:
 			c.focus_first()
 			return
@@ -326,7 +423,7 @@ func _on_focus_moved(_c: Control) -> void:
 func _input(event: InputEvent) -> void:
 	# Clavier ou manette sans élément choisi : la première direction en choisit un.
 	if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right") or event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down"):
-		var menu := screen != Screen.RUN or paused or boon.visible or (camp.visible and camp.placing == "")
+		var menu := screen != Screen.RUN or _halted() or boon.visible or (camp.visible and camp.placing == "")
 		if menu and get_viewport().gui_get_focus_owner() == null:
 			_focus_current()
 			get_viewport().set_input_as_handled()
@@ -335,32 +432,41 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("fullscreen"):
 		_set_fullscreen(not _is_fullscreen())
+	elif event.is_action_pressed("names"):
+		_mask_names()
 	elif event.is_action_pressed("debug"):
 		if screen == Screen.RUN:
 			debug.visible = not debug.visible
-	elif camp.visible and not paused and camp.confirming() and (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")):
+	elif camp.visible and not _halted() and camp.confirming() and (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")):
 		camp.close_confirm()
-	elif event.is_action_pressed("pause") or (event.is_action_pressed("ui_cancel") and (paused or screen == Screen.TITLE)):
-		if quests.visible or options.visible:
+	elif event.is_action_pressed("pause") or (event.is_action_pressed("ui_cancel") and (_halted() or screen == Screen.TITLE)):
+		if quests.visible or options.visible or audience.visible:
 			_close_overlay()
 		elif screen == Screen.RUN:
 			set_paused(not paused)
-	elif event is InputEventMouseButton and event.is_action_pressed("attack") and screen == Screen.RUN and not paused and campaign.phase == Campaign.Phase.BATTLE:
+	elif event is InputEventMouseButton and event.is_action_pressed("attack") and screen == Screen.RUN and not _halted() and campaign.phase == Campaign.Phase.BATTLE:
 		var id := hud.order_at(event.position)
 		if id != "":
 			input.press(id)
-	elif camp.visible and not paused and camp.placing == "" and (event.is_action_pressed("line") and event is InputEventKey or event.is_action_pressed("attack") and event is InputEventJoypadButton):
+	elif camp.visible and not _halted() and camp.placing == "" and (event.is_action_pressed("line") and event is InputEventKey or event.is_action_pressed("attack") and event is InputEventJoypadButton):
 		_neutral.line_here = true
 
 
 # ------------------------------------------------------------------ Boucle
 
+## Temps arrêté : pause, ou écran des spectateurs ouvert depuis le camp.
+func _halted() -> bool:
+	return paused or audience.visible
+
+
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.1)
+	chat.poll(dt)
+	audience.advance(dt)
 	var blend := 1.0
 	var view_dt := dt
 	if screen == Screen.RUN:
-		if paused:
+		if _halted():
 			view_dt = 0.0
 		elif campaign.phase == Campaign.Phase.OVER:
 			view_dt = dt * OVER_SPEED
@@ -372,12 +478,19 @@ func _process(dt: float) -> void:
 			blend = clampf(_acc / BattleSim.DT, 0.0, 1.0)
 	if screen != Screen.TITLE: # caché derrière l'illustration
 		world.render(blend, view_dt)
-	if screen == Screen.RUN and not paused:
+		labels.blend = blend
+		if labels.visible:
+			labels.advance(view_dt)
+	if screen == Screen.RUN and not _halted():
+		audio.follow(campaign.sim)
 		hud.debug_text = _debug_text() if debug.visible else ""
 		hud.invincible = debug.invincible
 		hud.advance(dt)
 		banner.top = 304.0 if camp.visible else 100.0
 		banner.advance(dt)
+		oath.top = 420.0 if camp.visible else 866.0
+		oath.advance(dt)
+		podium.advance(dt)
 		boon.advance(dt)
 		camp.advance(dt)
 		if campaign.phase == Campaign.Phase.BATTLE:
@@ -434,6 +547,10 @@ func _flush_events() -> void:
 	if not fresh.is_empty():
 		world.on_events(fresh)
 		audio.on_events(fresh, campaign.sim)
+		labels.on_events(fresh)
+		for e: Array in fresh:
+			if e[0] == BattleSim.Ev.DEATH and e[2] < 0:
+				viewers.on_death(e[1])
 		hud.on_events(fresh)
 		hints.on_events(fresh)
 		_feel(fresh)
@@ -453,6 +570,11 @@ func _feel(events: Array) -> void:
 			BattleSim.Ev.HIT:
 				if e[1] == campaign.sim.king:
 					input.rumble(0.5, 0.3, 0.12)
+			BattleSim.Ev.SWING:
+				if e[4] in ["finish", "riposte", "heavy"]:
+					input.rumble(0.3, 0.7 if e[4] == "heavy" else 0.5, 0.14)
+			BattleSim.Ev.POWER:
+				input.rumble(0.4, 0.8, 0.22)
 			BattleSim.Ev.WARCRY, BattleSim.Ev.BOSS_CHARGE:
 				input.rumble(0.3, 0.9, 0.35)
 
@@ -463,6 +585,9 @@ func _apply_settings() -> void:
 	audio.set_volumes(profile.settings.music, profile.settings.sfx)
 	world.reduced_flash = profile.settings.reduced_flash
 	world.shake = profile.settings.shake
+	boon.calm = profile.settings.reduced_flash
+	labels.mode = prefs.names
+	labels.numbers = prefs.numbers
 
 
 func _is_fullscreen() -> bool:
@@ -471,16 +596,7 @@ func _is_fullscreen() -> bool:
 
 func _set_fullscreen(on: bool) -> void:
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_MAXIMIZED)
-	if window_path != "":
-		var f := ConfigFile.new()
-		f.set_value("window", "fullscreen", on)
-		f.save(window_path)
-
-
-func _restore_window() -> void:
-	var f := ConfigFile.new()
-	if window_path != "" and f.load(window_path) == OK and f.get_value("window", "fullscreen", true) == false:
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MAXIMIZED)
+	prefs.store("fullscreen", on)
 
 
 # ------------------------------------------------------------------ Mise au point

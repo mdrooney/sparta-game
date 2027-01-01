@@ -1,9 +1,9 @@
-## Aide au premier lancement : cinq bulles, une à la fois, au moment où l'action sert.
+## Aide au premier lancement : sept bulles, une à la fois, au moment où l'action sert.
 class_name Hints
 extends RefCounted
 
 const LAST_WAVE := 3
-const ORDER: Array[String] = ["move", "parry", "tortoise", "wall", "warcry"]
+const ORDER: Array[String] = ["move", "parry", "tortoise", "heavy", "power", "wall", "warcry"]
 
 var input: PlayerInput
 var sim: BattleSim
@@ -44,6 +44,9 @@ func on_events(events: Array) -> void:
 				_king_hit = _king_hit or (e[1] == sim.king and sim.king_down <= 0.0)
 			BattleSim.Ev.SWING:
 				_struck = true
+				_done = _done or current == "heavy" and e[4] == "heavy"
+			BattleSim.Ev.POWER:
+				_done = _done or current == "power"
 			BattleSim.Ev.PARRY, BattleSim.Ev.BLOCK:
 				if current == "parry" and e[1] == sim.king:
 					_done = true
@@ -90,6 +93,10 @@ func _wanted(id: String) -> bool:
 				if sim.alive[i] and sim.type[i] == a and sim.x[i] < 58.0:
 					return true
 			return false
+		"heavy":
+			return sim.wave_time > 12.0 and sim.foes > 12
+		"power":
+			return not sim.powers.is_empty() and sim.powers[0].cool <= 0.0 and sim.foes > 10
 		"wall":
 			return sim.corpses >= float(sim.bal.builds.wall.corpses) and sim.foes > 10
 		"warcry":
@@ -106,8 +113,12 @@ func content() -> Array:
 			return [[input.label("block")], "Lever le bouclier juste avant le coup : parade, aucun dégât."]
 		"tortoise":
 			return [[input.label("tortoise"), input.label("phalanx")], "Des archers ! En tortue sous les flèches, puis retour en phalange."]
+		"heavy":
+			return [[input.label("heavy")], "Maintenir, puis relâcher quand le cercle est plein : frappe chargée."]
+		"power":
+			return [[input.label("power1")], "%s : votre pouvoir est prêt." % sim.data.content.powers[sim.powers[0].id].name]
 		"wall":
-			return [[input.label("wall")], "Trente corps : assez pour dresser un mur devant le roi."]
+			return [[input.label("wall")], "%d corps : assez pour dresser un mur devant le roi." % int(sim.bal.builds.wall.corpses)]
 		"warcry":
 			return [[input.label("warcry")], "Fureur pleine : un cri étourdit tout ce qui est proche."]
 	return []

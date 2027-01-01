@@ -8,9 +8,11 @@ signal start_wave
 signal bought(kind: String)
 signal built
 signal denied(reason: String)
+signal audience
 
 const TOP := 14.0
-const TOP_H := 274.0
+const TOP_H := 282.0
+const UP_H := 174.0             ## améliorations ; le build tient dessous
 const LOW := 940.0
 const LOW_H := 128.0
 const PAD_SPEED := 16.0
@@ -54,6 +56,8 @@ func open(c: Campaign) -> void:
 	add_child(_box)
 	_build_report()
 	_build_upgrades()
+	BuildStrip.summary(_box, c, Rect2(428, TOP + UP_H + 6.0, 850, TOP_H - UP_H - 6.0))
+	UiKit.button(_box, "Spectateurs", Rect2(1288, TOP + UP_H + 6.0, 204, TOP_H - UP_H - 6.0), audience.emit, 22)
 	_build_preview()
 	_build_low()
 	_overlay = Control.new()
@@ -84,7 +88,7 @@ func focus_first() -> void:
 
 func _build_report() -> void:
 	var r := campaign.report
-	var p := UiKit.panel(_box, Rect2(16, TOP, 400, TOP_H))
+	var p := UiKit.panel(_box, Rect2(16, TOP, 400, TOP_H), "panel_light")
 	UiKit.label(p, "VAGUE %d REPOUSSÉE" % campaign.wave, Rect2(18, 12, 370, 34), 26, UiKit.GOLD, UiKit.black)
 	_live.count = UiKit.label(p, "", Rect2(18, 44, 190, 80), 66, UiKit.CREAM, UiKit.digits)
 	UiKit.label(p, "debout sur %d" % int(campaign.data.bal.ally.count), Rect2(170, 88, 220, 28), 22, UiKit.DIM)
@@ -105,22 +109,22 @@ func _build_upgrades() -> void:
 	for i in ids.size():
 		var id: String = ids[i]
 		var u: Dictionary = campaign.data.bal.upgrades[id]
-		var b := UiKit.button(_box, "", Rect2(428 + i * (w + 10.0), TOP, w, TOP_H), _upgrade.bind(id))
+		var b := UiKit.button(_box, "", Rect2(428 + i * (w + 10.0), TOP, w, UP_H), _upgrade.bind(id))
 		_live["up_" + id] = b
-		UiKit.picture(b, UiKit.icon(id), Rect2(12, 14, 56, 56))
-		UiKit.label(b, u.name, Rect2(76, 16, w - 80, 28), 21 if String(u.name).length() < 12 else 18, UiKit.CREAM, UiKit.black)
-		_live["lv_" + id] = UiKit.label(b, "", Rect2(76, 44, w - 80, 26), 19, UiKit.GOLD)
-		UiKit.label(b, UiKit.fr(u.desc), Rect2(14, 88, w - 26, 104), 20, UiKit.CREAM, null, HORIZONTAL_ALIGNMENT_LEFT, true)
-		var coin := UiKit.picture(b, UiKit.icon("bronze"), Rect2(14, TOP_H - 50, 32, 32))
+		UiKit.picture(b, UiKit.icon(id), Rect2(12, 12, 64, 64))
+		UiKit.label(b, u.name, Rect2(82, 14, w - 86, 28), UiKit.fit_size(UiKit.black, u.name, w - 94.0, 21), UiKit.CREAM, UiKit.black)
+		_live["lv_" + id] = UiKit.label(b, "", Rect2(82, 42, w - 86, 26), 19, UiKit.GOLD)
+		UiKit.label(b, UiKit.fr(u.desc), Rect2(16, 80, w - 26, 76), 17, UiKit.CREAM, null, HORIZONTAL_ALIGNMENT_LEFT, true)
+		var coin := UiKit.picture(b, UiKit.icon("bronze"), Rect2(w - 108, UP_H - 46, 32, 32))
 		_live["coin_" + id] = coin
-		_live["cost_" + id] = UiKit.label(b, "", Rect2(52, TOP_H - 52, w - 60, 36), 26, UiKit.CREAM, UiKit.digits)
+		_live["cost_" + id] = UiKit.label(b, "", Rect2(w - 74, UP_H - 48, 62, 36), 24, UiKit.CREAM, UiKit.digits)
 
 
 func _build_preview() -> void:
 	var comp := campaign.preview()
 	var next := campaign.wave + 1
 	var boss := campaign.sim.is_boss_wave(next)
-	var p := UiKit.panel(_box, Rect2(1504, TOP, 400, TOP_H), UiKit.CARMINE if boss else UiKit.BRONZE)
+	var p := UiKit.panel(_box, Rect2(1504, TOP, 400, TOP_H), "panel_light")
 	UiKit.label(p, "VAGUE %d%s" % [next, " : BOSS" if boss else ""], Rect2(18, 12, 370, 34), 26, UiKit.ALERT if boss else UiKit.GOLD, UiKit.black)
 	var tip := ""
 	var i := 0
@@ -174,10 +178,7 @@ func _build_low() -> void:
 			UiKit.label(b, "Verrouillé. %s" % q.desc, Rect2(78, 42, 244, 74), 18, UiKit.DIM, null, HORIZONTAL_ALIGNMENT_LEFT, true)
 		x += 340.0
 	var go := UiKit.button(_box, "", Rect2(1548, LOW, 356, LOW_H), _go)
-	var s := UiKit.box(Color("6e1a17"), UiKit.GOLD, 3)
-	go.add_theme_stylebox_override("normal", s)
-	go.add_theme_stylebox_override("hover", UiKit.box(Color("8f2420"), UiKit.CREAM, 3))
-	go.add_theme_stylebox_override("pressed", UiKit.box(Color("4a1210"), UiKit.CREAM, 3))
+	UiKit.primary(go)
 	UiKit.label(go, "AUX BOUCLIERS !", Rect2(0, 26, 356, 44), 33, UiKit.CREAM, UiKit.black, HORIZONTAL_ALIGNMENT_CENTER)
 	UiKit.label(go, "Lancer la vague %d" % (campaign.wave + 1), Rect2(0, 74, 356, 30), 21, UiKit.CREAM, null, HORIZONTAL_ALIGNMENT_CENTER)
 	_live.go = go

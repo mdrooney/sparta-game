@@ -81,6 +81,23 @@ func _clear_wave() -> void:
 		_frames(1)
 
 
+## Passe le podium de fin de vague, puis attend la fin du dévoilement des cartes.
+func _past_podium() -> void:
+	_frames(20)
+	if main.podium.visible:
+		await _tap(KEY_SPACE)
+	_frames(60)
+
+
+## Prend la première carte de chaque choix jusqu'au camp.
+func _to_camp() -> void:
+	await _past_podium()
+	for _i in 4:
+		if main.campaign.phase == Campaign.Phase.BOON:
+			await _tap(KEY_1)
+			_frames(60)
+
+
 func test_whole_run() -> void:
 	await _open()
 	check(main.title.visible and main.screen == 0, "le titre s'ouvre")
@@ -91,10 +108,19 @@ func test_whole_run() -> void:
 	_frames(60)
 	check(c.sim.wave_time > 1.9, "la simulation avance")
 	_clear_wave()
-	check(c.phase == Campaign.Phase.BOON and main.boon.visible, "faveur après la vague")
+	if main.podium.visible:
+		_frames(20)
+		await _click(Vector2(960, 300))
+	check(c.phase == Campaign.Phase.BOON and main.boon.visible and c.offer_kind == "power", "choix d'un pouvoir après la première vague")
+	var power: String = c.offer[0]
+	await _click(main.boon._cards[0].get_global_rect().get_center())
+	check(c.sim.powers.is_empty(), "verrou anti-clic")
+	_frames(60)
+	await _click(main.boon._cards[0].get_global_rect().get_center())
+	check(c.power_level(power) > 0 and c.offer_kind == "boon" and main.boon.visible, "pouvoir pris, l'écran enchaîne sur une faveur")
 	await _click(main.boon._cards[1].get_global_rect().get_center())
-	check(c.phase == Campaign.Phase.BOON, "verrou de 0,6 s")
-	_frames(20)
+	check(c.phase == Campaign.Phase.BOON, "verrou de nouveau")
+	_frames(60)
 	var wanted: String = c.offer[1]
 	await _click(main.boon._cards[1].get_global_rect().get_center())
 	check(c.phase == Campaign.Phase.CAMP and c.boons.has(wanted), "carte cliquée, puis camp")
@@ -138,7 +164,7 @@ func test_orders_by_key_click_and_pad() -> void:
 	await _tap(KEY_F)
 	check(not main.input.using_pad, "retour au clavier")
 	_frames(2)
-	check(main.hud._denied.contains("30 corps"), "refus expliqué : " + main.hud._denied)
+	check(main.hud._denied.contains("%d corps" % int(s.bal.builds.wall.corpses)), "refus expliqué : " + main.hud._denied)
 	var from: float = s.x[s.king]
 	await _key(KEY_D)
 	_frames(20)
@@ -179,16 +205,14 @@ func _camp() -> void:
 	main.start_run()
 	_frames(5)
 	_clear_wave()
-	_frames(25)
-	await _tap(KEY_1)
-	_frames(2)
+	await _to_camp()
 
 
 func test_camp_builds() -> void:
 	await _open()
 	await _camp()
 	var c: Campaign = main.campaign
-	check(c.phase == Campaign.Phase.CAMP, "la touche 1 prend la première faveur")
+	check(c.phase == Campaign.Phase.CAMP and c.boons.size() == 1 and c.sim.powers.size() == 1, "la touche 1 prend le pouvoir, puis la faveur")
 	c.sim.corpses = 60.0
 	main.camp.refresh()
 	await _click((main.camp._live.build_wall as Button).get_global_rect().get_center())
@@ -312,3 +336,381 @@ func test_every_content_has_words() -> void:
 		check(UiKit.DROPS.has(id), "nom de bonus : " + id)
 	for p: String in data.bal.postures:
 		check(PlayerInput.POSTURES.has(p), "posture : " + p)
+
+
+# ------------------------------------------------------------------ Podium, faveurs, pouvoirs
+
+## Une offre de faveurs connue, sur l'écran ouvert et dévoilé.
+func _offer(ids: Array[String], rarity := 0, left := 1) -> void:
+	var c: Campaign = main.campaign
+	c.phase = Campaign.Phase.BOON
+	c.offer_kind = "boon"
+	c.offer.assign(ids)
+	c.offer_rarity.clear()
+	for _id in ids:
+		c.offer_rarity.append(rarity)
+	c.picks_left = left
+	main._phase = Campaign.Phase.BOON
+	main.podium.hide()
+	main.boon.open(c)
+	_frames(60)
+
+
+func _powers(ids: Array[String], owned: Array[String]) -> void:
+	var c: Campaign = main.campaign
+	c.sim.powers.clear()
+	for id in owned:
+		c.sim.powers.append({"id": id, "level": 2, "cool": 0.0, "total": 1.0})
+	c.offer_kind = "power"
+	c.offer.assign(ids)
+	c.offer_rarity.assign([0, 0, 0])
+	c.picks_left = 2
+	c.phase = Campaign.Phase.BOON
+	main._phase = Campaign.Phase.BOON
+	main.boon.open(c)
+	_frames(60)
+
+
+func _fake_podium() -> void:
+	var s: BattleSim = main.campaign.sim
+	for k in 3:
+		s.kills[20 + k] = 12 - k * 3
+	_clear_wave()
+
+
+func test_podium() -> void:
+	await _open()
+	main.start_run()
+	var c: Campaign = main.campaign
+	_frames(5)
+	main.viewers.request("lectrice", "Lectrice_du_Soir")
+	var i: int = main.viewers.index_of("lectrice")
+	c.sim.kills[i] = 50
+	_fake_podium()
+	check(main.podium.visible and not main.boon.visible, "le podium passe avant la faveur")
+	check(c.report.podium[0].id == i and UiKit.man(data, i) == "Lectrice_du_Soir", "le spectateur est premier sous son nom")
+	check(main.world.champion() == i, "champion couronné dans la mêlée")
+	_frames(5)
+	await _tap(KEY_SPACE)
+	check(main.podium.visible, "pas passé par accident")
+	main.set_paused(true)
+	var at: float = main.podium.age
+	_frames(200)
+	check(main.podium.visible and main.podium.age == at, "la pause retient le podium")
+	main.set_paused(false)
+	_frames(20)
+	await _pad(JOY_BUTTON_A)
+	check(not main.podium.visible and main.boon.visible, "A passe le podium")
+	check(c.phase == Campaign.Phase.BOON and c.sim.powers.is_empty(), "sans rien choisir")
+	main.start_run()
+	_frames(5)
+	_fake_podium()
+	_frames(int(PodiumScreen.SHOWN * 30.0) + 3)
+	check(main.boon.visible, "sans rien faire, la faveur suit")
+	await _close()
+
+
+func test_boon_reroll_ban_skip() -> void:
+	await _open()
+	main.start_run()
+	var c: Campaign = main.campaign
+	await _offer(["ares_edge", "athena_guard", "hera_blood"])
+	c.bronze = 0.0
+	await _tap(KEY_R)
+	check(c.rerolls == 0 and main.boon._why.contains("bronze"), "relance refusée et expliquée")
+	c.bronze = 1000.0
+	var cost := c.reroll_cost()
+	await _tap(KEY_R)
+	check(c.rerolls == 1 and is_equal_approx(c.bronze, 1000.0 - cost) and c.reroll_cost() > cost, "R relance, la suivante coûte plus")
+	check(main.boon._reroll.find_children("*", "Label", true, false)[0].text.contains(str(c.reroll_cost())), "nouveau prix affiché")
+	_frames(60)
+	var left := c.banishes
+	await _tap(KEY_X)
+	check(main.boon.banning, "X : mode bannir")
+	await _tap(KEY_ESCAPE)
+	check(not main.boon.banning and not main.paused, "Échap annule sans mettre en pause")
+	await _click(main.boon._ban.get_global_rect().get_center())
+	var out: String = c.offer[0]
+	await _tap(KEY_1)
+	check(c.banned.has(out) and not c.offer.has(out) and c.banishes == left - 1 and c.boons.is_empty(), "faveur bannie, pas prise")
+	_frames(60)
+	var bronze := c.bronze
+	await _click(main.boon._skip.get_global_rect().get_center())
+	check(c.phase == Campaign.Phase.CAMP and c.bronze > bronze and c.boons.is_empty(), "passer rapporte du bronze")
+	await _close()
+
+
+func test_two_boons_and_oath() -> void:
+	await _open()
+	main.start_run()
+	var c: Campaign = main.campaign
+	c.points["ares"] = int(data.content.gods.ares.oaths[0].at) - 1
+	await _offer(["ares_edge", "athena_guard", "hera_blood"], 0, 2)
+	check(main.boon._reached("ares_edge", 0) == data.content.gods.ares.oaths[0], "la carte annonce le serment")
+	check(main.boon._reached("athena_guard", 0).is_empty(), "et pas les autres")
+	await _pad(JOY_BUTTON_DPAD_LEFT)
+	main.boon.focus_first()
+	await _pad(JOY_BUTTON_A)
+	check(c.boons.has("ares_edge") and main.boon.visible and c.offer.size() == 2, "deuxième faveur parmi les restantes")
+	check(main.oath._queue.size() == 1 and c.new_oaths.is_empty(), "serment annoncé une fois")
+	_frames(60)
+	await _pad(JOY_BUTTON_A)
+	check(c.phase == Campaign.Phase.CAMP and c.boons.size() == 2, "puis le camp")
+	_frames(130)
+	check(main.oath._queue.is_empty(), "l'annonce s'efface seule")
+	await _close()
+
+
+func test_power_swap() -> void:
+	await _open()
+	main.start_run()
+	var c: Campaign = main.campaign
+	_powers(["shield_bash", "leap", "royal_guard"], ["shield_bash", "leap"])
+	await _tap(KEY_1)
+	check(c.power_level("shield_bash") > 2 and main.boon.swapping == "", "amélioration sans question")
+	_powers(["shield_bash", "leap", "royal_guard"], ["shield_bash", "leap"])
+	await _tap(KEY_3)
+	check(main.boon.swapping == "royal_guard" and c.power_level("royal_guard") == 0, "échange : on demande la case")
+	await _tap(KEY_ESCAPE)
+	check(main.boon.swapping == "" and not main.paused and c.offer_kind == "power", "retour aux cartes")
+	await _tap(KEY_3)
+	await _tap(KEY_2)
+	check(c.sim.powers[1].id == "royal_guard" and c.sim.powers[0].id == "shield_bash", "deuxième case cédée")
+	check(c.offer_kind == "boon" and main.boon.visible, "une faveur suit")
+	_powers(["shield_bash", "leap", "spear_throw"], ["shield_bash", "leap"])
+	await _click(main.boon._cards[2].get_global_rect().get_center())
+	await _click(main.boon._swap_first.get_global_rect().get_center())
+	check(c.sim.powers[0].id == "spear_throw", "première case, à la souris")
+	_powers(["shield_bash", "leap", "royal_guard"], ["shield_bash", "leap"])
+	await _pad(JOY_BUTTON_DPAD_LEFT)
+	main.boon._cards[2].grab_focus()
+	await _pad(JOY_BUTTON_A)
+	check(main.boon.swapping != "" and root.gui_get_focus_owner() == main.boon._swap_first, "manette : focus sur la première case")
+	await _pad(JOY_BUTTON_A)
+	check(c.sim.powers[0].id == "royal_guard", "A confirme")
+	await _close()
+
+
+# ------------------------------------------------------------------ Coups du roi
+
+func _axis(axis: JoyAxis, value: float) -> void:
+	var e := InputEventJoypadMotion.new()
+	e.axis = axis
+	e.axis_value = value
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+	await process_frame
+
+
+func _saw(kind: int, test: Callable, frames := 20) -> bool:
+	for _i in frames:
+		_frames(1)
+		for e: Array in main.campaign.sim.events:
+			if e[0] == kind and test.call(e):
+				return true
+	return false
+
+
+func test_heavy_and_powers() -> void:
+	await _open()
+	main.start_run()
+	var s: BattleSim = main.campaign.sim
+	s.powers.append({"id": "shield_bash", "level": 1, "cool": 0.0, "total": 1.0})
+	s.powers.append({"id": "royal_guard", "level": 1, "cool": 0.0, "total": 1.0})
+	_frames(10)
+	var heavy := func(e: Array) -> bool: return e[4] == "heavy"
+	await _key(KEY_SHIFT)
+	_frames(10)
+	check(s.king_charge > 0.1, "Maj charge")
+	_frames(30)
+	await _key(KEY_SHIFT, false)
+	check(_saw(BattleSim.Ev.SWING, heavy), "relâcher frappe")
+	_frames(40) # la frappe chargée laisse une récupération
+	await _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	_frames(15)
+	check(s.king_charge > 0.1, "RT charge, sans frapper")
+	await _axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	check(_saw(BattleSim.Ev.SWING, heavy), "RT relâché frappe")
+	_frames(20)
+	await _tap(KEY_C)
+	check(_saw(BattleSim.Ev.POWER, func(e: Array) -> bool: return e[1] == "shield_bash"), "C lance le premier pouvoir")
+	await _tap(KEY_C)
+	_frames(2)
+	check(main.hud._denied.contains("encore"), "recharge expliquée : " + main.hud._denied)
+	_frames(20)
+	await _pad(JOY_BUTTON_RIGHT_STICK)
+	check(_saw(BattleSim.Ev.POWER, func(e: Array) -> bool: return e[1] == "royal_guard"), "R3 lance le second")
+	s.powers[1].cool = 0.0
+	_frames(20)
+	await _click(main.hud.power_rect(1).get_center())
+	check(_saw(BattleSim.Ev.POWER, func(e: Array) -> bool: return e[1] == "royal_guard"), "un clic sur la case aussi")
+	await _close()
+
+
+func test_no_key_conflict() -> void:
+	for table: Dictionary in [PlayerInput.KEYS, PlayerInput.PAD, PlayerInput.AXES, PlayerInput.MOUSE]:
+		var seen := {}
+		for action: String in table:
+			if action.begins_with("ui_"): # les menus ne sont pas ouverts pendant la bataille
+				continue
+			for k: Variant in (table[action] if table[action] is Array else [table[action]]):
+				check(not seen.has(str(k)), "%s et %s sur la même touche" % [action, seen.get(str(k), "")])
+				seen[str(k)] = action
+	var input := PlayerInput.new()
+	for pad: bool in [false, true]:
+		input.using_pad = pad
+		for action: String in ["attack", "heavy", "block", "dash", "power1", "power2"]:
+			check(input.label(action) != "", "libellé : " + action)
+	input.free()
+
+
+# ------------------------------------------------------------------ Spectateurs
+
+func test_viewers_screen() -> void:
+	await _open()
+	await _click(_button(main.title, "Spectateurs").get_global_rect().get_center())
+	var v: ViewersScreen = main.audience
+	check(v.visible, "ouvert depuis le titre")
+	v._channel.text = "pas une chaîne !"
+	await _click(v._link.get_global_rect().get_center())
+	check(main.chat.state == TwitchChat.State.OFF and v._state.text.contains("invalide"), "chaîne invalide expliquée")
+	v._list.text = "Ana, Bob\n名無しさん"
+	await _click(_button(v, "Inscrire").get_global_rect().get_center())
+	check(main.viewers.roster().size() == 3 and v._rows[2].name.text == "名無しさん", "liste collée")
+	await _click((v._rows[1].button as Button).get_global_rect().get_center())
+	check(main.viewers.roster().size() == 2 and v._rows[1].name.text == "名無しさん", "Bob retiré")
+	await _tap(KEY_F9)
+	check(main.viewers.hidden and v._rows[0].name.text == "Nom masqué", "F9 masque aussi la liste")
+	await _tap(KEY_F9)
+	var mode: String = main.prefs.names
+	await _click(v._mode.get_global_rect().get_center())
+	check(main.prefs.names != mode and main.labels.mode == main.prefs.names, "affichage des noms changé")
+	await _tap(KEY_ESCAPE)
+	check(not v.visible and main.title.visible, "Échap revient au titre")
+	main.start_run()
+	check(main.viewers.count() == 2, "deux hommes attribués au départ")
+	main.chat.message.emit("carla", "Carla", "!300")
+	check(main.viewers.index_of("carla") >= 0, "!300 dans le chat : un homme")
+	_frames(30)
+	check(main.hud._journal.any(func(j: Dictionary) -> bool: return j.text.contains("Carla")), "arrivée annoncée")
+	await _tap(KEY_F9)
+	check(not main.hud._journal.any(func(j: Dictionary) -> bool: return j.text.contains("Carla")), "F9 efface aussi le journal")
+	await _tap(KEY_F9)
+	var i: int = main.viewers.index_of("ana")
+	kill(main.campaign.sim, i)
+	main._flush_events()
+	check(main.viewers.index_of("ana") < 0 and main.hud._journal.any(func(j: Dictionary) -> bool: return j.text.begins_with("Ana est tombé")), "mort annoncée")
+	_clear_wave()
+	await _to_camp()
+	check(main.viewers.index_of("ana") >= 0, "nom de la liste réengagé seul")
+	await _click(_button(main.camp, "Spectateurs").get_global_rect().get_center())
+	var tick: int = main.campaign.sim.tick
+	_frames(20)
+	check(v.visible and main.campaign.sim.tick == tick, "ouvert au camp, le temps s'arrête")
+	await _tap(KEY_ESCAPE)
+	check(not v.visible and not main.paused, "Échap ramène au camp")
+	main.set_paused(true)
+	main.input.using_pad = true
+	main.pause.focus_first()
+	_button(main.pause, "Spectateurs").grab_focus()
+	await _pad(JOY_BUTTON_A)
+	check(v.visible, "ouvert depuis la pause à la manette")
+	await _pad(JOY_BUTTON_B)
+	check(not v.visible and main.paused, "B revient à la pause")
+	await _close()
+
+
+func test_viewer_names_are_never_stored() -> void:
+	var cfg := "user://test_prefs.cfg"
+	var save := "user://test_profile_names.json"
+	var old := ConfigFile.new()
+	old.set_value("window", "fullscreen", false)
+	old.save(cfg)
+	var p := Prefs.load_from(cfg)
+	check(not p.fullscreen and p.numbers and p.names == "near", "ancien fichier relu, le reste par défaut")
+	p.store("channel", "ma_chaine")
+	p.store("numbers", false)
+	var q := Prefs.load_from(cfg)
+	check(not q.fullscreen and not q.numbers and q.channel == "ma_chaine", "préférences conservées")
+	main = load("res://src/main.tscn").instantiate()
+	main.save_path = save
+	main.window_path = cfg
+	main.seed_ = 3
+	root.add_child(main)
+	await process_frame
+	main.set_process(false)
+	main.viewers.request("zorglub", "Zorglub")
+	main.start_run()
+	_frames(10)
+	main.prefs.store("names", "all")
+	main._give_up()
+	for path: String in [cfg, save]:
+		var text := FileAccess.get_file_as_string(path)
+		check(text != "" and not text.to_lower().contains("zorglub"), "aucun nom dans " + path)
+	await _close()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(cfg))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(save))
+
+
+func test_labels_do_not_overlap() -> void:
+	await _open()
+	for k in 320:
+		main.viewers.request("spectateur_%d" % k, "Spectateur_numero_%d" % k)
+	main.prefs.names = "all"
+	main.start_run()
+	_frames(40)
+	var l: LabelsView = main.labels
+	main.world.set_champion(37)
+	l._choose()
+	check(l.tags.size() > 5 and l.tags[0] == 37, "le champion d'abord, %d noms" % l.tags.size())
+	var rects: Array[Rect2] = []
+	for i in l.tags:
+		var w: float = l._line(i).size.x
+		var at := l._feet(i)
+		rects.append(Rect2(at.x - w * 0.5, at.y - l._lift(i) - 22.0, w, 20.0))
+	for a in rects.size():
+		for b in a:
+			check(not rects[a].intersects(rects[b]), "noms %d et %d superposés" % [a, b])
+	l.mode = "near"
+	l._choose()
+	var s: BattleSim = main.campaign.sim
+	for i in l.tags:
+		check(i == 37 or s.galons[i] >= 3 or Vector2(s.x[i] - s.x[s.king], s.y[i] - s.y[s.king]).length() < LabelsView.NEAR, "« proches » seulement")
+	l.mode = "none"
+	l._choose()
+	check(l.tags.is_empty(), "aucun nom")
+	await _close()
+
+
+func test_damage_numbers() -> void:
+	await _open()
+	main.start_run()
+	_frames(5)
+	var l: LabelsView = main.labels
+	var s: BattleSim = main.campaign.sim
+	var hit := [BattleSim.Ev.HIT, BattleSim.FOE, 40.0, 0, true]
+	l.on_events([hit])
+	check(l._numbers.is_empty(), "un coup ordinaire n'affiche rien")
+	var heavy := [BattleSim.Ev.SWING, s.king, "spear", Vector2.RIGHT, "heavy", 1.0]
+	l.on_events([heavy, hit, hit, hit])
+	check(l._numbers.size() == 1 and l._numbers[0].hits == 3 and is_equal_approx(l._numbers[0].sum, 120.0), "un seul chiffre pour trois touchés")
+	l._numbers.clear()
+	main.prefs.numbers = false
+	main._apply_settings()
+	l.on_events([heavy, hit])
+	check(l._numbers.is_empty(), "désactivable")
+	await _close()
+
+
+func test_all_quests_are_reachable() -> void:
+	await _open()
+	main._open_quests(null)
+	var found := {}
+	for l: Label in main.quests.find_children("*", "Label", true, false):
+		found[l.text] = true
+	for q: Dictionary in data.content.quests:
+		check(found.has(q.name), "exploit affiché : " + q.name)
+		check(UiKit.reward(data, q)[1] != "", "récompense nommée : " + q.name)
+	var grid: Control = main.quests._scroll.get_child(0)
+	check(grid.custom_minimum_size.y <= main.quests._scroll.size.y or main.quests._scroll.get_v_scroll_bar().max_value > main.quests._scroll.size.y, "tout tient, ou défile")
+	await _close()

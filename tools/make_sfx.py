@@ -194,6 +194,39 @@ save("wave_won", reverb(mix((0, horn(220, .22)), (.22, horn(293.7, .22)), (.44, 
 save("defeat", reverb(mix((0, horn(146.8, .9)), (.8, horn(138.6, .9)), (1.6, horn(110, 1.9)), (1.6, horn(73.4, 1.9) * .7), (1.6, sweep(1.0, 70, 26) * env(1.0, .001, .4) * 1.6)), 1.8, .5), .8, 1.2)
 
 
+# --- Le héros, le build, le podium. Hasard à part : les sons d'avant restent identiques au bit près.
+_kept, rng = rng, np.random.default_rng(21)
+chime = lambda f, d=.6: bell([(f, 1, .22), (f * 2.01, .5, .14), (f * 3.02, .25, .08)], d)
+thud = lambda d=.3, f=150, low=34: mix((0, sweep(d, f, low) * env(d, .001, d * .33) * 1.5), (0, noise(.1, 120, 1800) * env(.1, .001, .025) * .8))
+save("swing2", mix((0, noise(.15, 900, 3400) * hump(.15, .6)), (.02, bronze(1400, .12) * .06)), .48)
+save("finish", mix((0, noise(.22, 400, 3000) * hump(.22, .3)), (.06, thud(.3, 190, 44)), (.06, bronze(840, .4) * .45)), .85, 1.6)
+save("riposte", reverb(mix((0, chime(1480, .6) * .8), (0, noise(.12, 1400, 7000) * env(.12, .001, .03)), (.03, thud(.24, 220, 52))), .6, .2, 800, 6000), .88, 1.5)
+save("charge_up", mix((0, sweep(.75, 90, 260, "tri") * hump(.75, .9) * .8), (0, noise(.75, 200, 1400) * hump(.75, .92) * .5)), .5, 1.2)
+save("charge_ready", mix((0, chime(988, .5)), (.05, chime(1480, .5) * .7)), .6)
+save("heavy_spear", mix((0, noise(.34, 500, 4200) * hump(.34, .2)), (.04, thud(.3, 210, 46)), (.05, bronze(1180, .3) * .3)), .88, 1.7)
+save("heavy_sword", mix((0, noise(.42, 800, 5200) * hump(.42, .45) * (1 + .5 * np.sin(2 * np.pi * 9 * t(.42)))), (.08, bell([(1900, 1, .2), (3120, .6, .12)], .4) * .35), (.1, thud(.22, 180, 55) * .7)), .82, 1.5)
+save("heavy_club", mix((0, noise(.16, 200, 1200) * hump(.16, .7) * .6), (.10, thud(.7, 130, 24) * 1.5), *[(rng.uniform(.14, .5), noise(.05, 300, 2200) * env(.05, .001, .014) * rng.uniform(.2, .5)) for _ in range(16)]), .95, 2.2)
+save("heavy_disc", mix((0, noise(.5, 1100, 4600) * hump(.5, .2) * (1 + .7 * np.sin(2 * np.pi * 34 * t(.5)))), (.02, bronze(1240, .5) * .5), (.16, bronze(1480, .4) * .3), (.3, bronze(1660, .3) * .2)), .72, 1.3)
+save("heavy_bow", mix(*[(k * .016, sweep(.22, 210 - k * 8, 110, "tri") * env(.22, .001, .06)) for k in range(5)], (.02, noise(.4, 1500, 6000) * hump(.4, .18) * .8)), .8, 1.5)
+save("shield_bash", mix((0, bronze(330, .6, .7) * 1.1), (0, thud(.34, 200, 42)), (.02, noise(.26, 250, 2200) * hump(.26, .15) * .7)), .92, 1.9)
+save("spear_throw", reverb(mix((0, noise(.7, 900, 6500) * hump(.7, .12)), (0, sweep(.5, 900, 220) * env(.5, .004, .16) * .4), (0, thud(.26, 190, 50))), .8, .25), .9, 1.7)
+save("king_leap", mix((0, noise(.42, 250, 2600) * hump(.42, .35)), (0, thud(.2, 140, 60) * .8), (.02, crowd(.3, [O, A], 3, (105, 140), .01, lambda k: 1 + .3 * k) * env(.3, .02, .1) * .6)), .75, 1.4)
+save("royal_guard", reverb(mix((0, horn(293.7, .7) * .7), (.06, chime(587, .9) * .5), (.1, crowd(.8, [OU, O, A], 24, (100, 155), .05) * hump(.8, .3)), (0, thud(.3, 120, 40))), 1.0, .3), .85, 1.4)
+save("whirlwind", mix(*[(k * .24, noise(.34, 500, 3400) * hump(.34, .5) * (1 - k * .05)) for k in range(9)], (0, sweep(2.2, 120, 90) * hump(2.2, .2) * .3)), .7, 1.3)
+save("banner", reverb(mix((0, thud(.4, 120, 36)), (.05, noise(.5, 300, 1800) * hump(.5, .3) * .5), (.12, horn(220, .3)), (.40, horn(330, .9))), 1.2, .35), .88, 1.5)
+save("ignite", mix((0, noise(.35, 300, 2600) * hump(.35, .2)), *[(rng.uniform(.03, .3), noise(.015, 1800, 7000) * env(.015, .001, .004) * .5) for _ in range(7)]), .55)
+save("rank_up", mix((0, bronze(1046, .3) * .6), (.07, bronze(1568, .3) * .5)), .5)
+save("banish", mix((0, noise(.3, 600, 4200) * hump(.3, .1)), (.1, noise(.25, 400, 3000) * hump(.25, .2) * .8), (.02, sweep(.3, 180, 70) * env(.3, .002, .1))), .7, 1.4)
+save("oath", reverb(mix((0, thud(.8, 100, 28)), (0, bronze(196, 1.2, .5)), (.1, crowd(1.3, [OU, O, A], 34, (97, 148), .08) * hump(1.3, .3) * 1.2), *[(.12 + k * .09, chime(f, 1.0) * .4) for k, f in enumerate([587, 880, 1175])]), 1.5, .4), .92, 1.5)
+save("reveal_0", mix((0, noise(.09, 500, 3000) * hump(.09, .3)), (.03, sweep(.08, 240, 130, "tri") * env(.08, .001, .025))), .5)
+save("reveal_1", mix((0, noise(.09, 500, 3000) * hump(.09, .3) * .7), (.03, chime(784, .5) * .8)), .58)
+save("reveal_2", reverb(mix((0, chime(784, .7)), (.07, chime(988, .7)), (.14, chime(1318, .7)), (0, thud(.2, 130, 50) * .5)), .7, .25), .68)
+save("reveal_3", reverb(mix((0, thud(.6, 110, 28)), *[(k * .06, chime(f, 1.0) * .8) for k, f in enumerate([587, 740, 880, 1175, 1480, 1760])], (.05, crowd(1.1, [O, A], 26, (110, 148), .05) * hump(1.1, .3) * .9)), 1.3, .4), .88, 1.4)
+save("podium", mix((0, thud(.34, 120, 38)), (.02, bronze(300, .3, .4) * .4)), .8, 1.6)
+save("champion", reverb(mix((0, thud(.5, 110, 32)), (.02, horn(440, .8) * .8), (.02, horn(293.7, .8) * .6), (.08, alala * .8)), 1.2, .35), .88, 1.5)
+rng = _kept
+
+
 # --- Tambours de guerre : boucles exactes (les queues débordent sur le début)
 SR = 24000
 

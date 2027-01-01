@@ -14,26 +14,30 @@ const KEYS := {
 	"up": [KEY_W, KEY_UP], "down": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
 	"dash": [KEY_SPACE], "phalanx": [KEY_1, KEY_KP_1], "assault": [KEY_2, KEY_KP_2], "tortoise": [KEY_3, KEY_KP_3],
 	"line": [KEY_E], "javelins": [KEY_R], "wall": [KEY_F], "warcry": [KEY_Q],
+	"heavy": [KEY_SHIFT], "power1": [KEY_C], "power2": [KEY_V], "names": [KEY_F9],
 	"pause": [KEY_ESCAPE], "debug": [KEY_F1], "fullscreen": [KEY_F11],
 }
-const MOUSE := {"attack": MOUSE_BUTTON_LEFT, "block": MOUSE_BUTTON_RIGHT}
+const MOUSE := {"attack": MOUSE_BUTTON_LEFT, "block": MOUSE_BUTTON_RIGHT, "power1": MOUSE_BUTTON_XBUTTON1, "power2": MOUSE_BUTTON_XBUTTON2}
 const PAD := {
 	"attack": [JOY_BUTTON_X], "block": [JOY_BUTTON_B], "dash": [JOY_BUTTON_A], "warcry": [JOY_BUTTON_Y],
 	"phalanx": [JOY_BUTTON_DPAD_LEFT], "assault": [JOY_BUTTON_DPAD_UP], "tortoise": [JOY_BUTTON_DPAD_RIGHT],
 	"line": [JOY_BUTTON_DPAD_DOWN], "javelins": [JOY_BUTTON_LEFT_SHOULDER], "wall": [JOY_BUTTON_RIGHT_SHOULDER],
+	"power1": [JOY_BUTTON_LEFT_STICK], "power2": [JOY_BUTTON_RIGHT_STICK],
 	"pause": [JOY_BUTTON_START],
 	"ui_accept": [JOY_BUTTON_A], "ui_cancel": [JOY_BUTTON_B],
 	"ui_left": [JOY_BUTTON_DPAD_LEFT], "ui_right": [JOY_BUTTON_DPAD_RIGHT], "ui_up": [JOY_BUTTON_DPAD_UP], "ui_down": [JOY_BUTTON_DPAD_DOWN],
 }
 const AXES := {
-	"attack": [[JOY_AXIS_TRIGGER_RIGHT, 1.0]], "block": [[JOY_AXIS_TRIGGER_LEFT, 1.0]],
+	"heavy": [[JOY_AXIS_TRIGGER_RIGHT, 1.0]], "block": [[JOY_AXIS_TRIGGER_LEFT, 1.0]],
 	"move_l": [[JOY_AXIS_LEFT_X, -1.0]], "move_r": [[JOY_AXIS_LEFT_X, 1.0]], "move_u": [[JOY_AXIS_LEFT_Y, -1.0]], "move_d": [[JOY_AXIS_LEFT_Y, 1.0]],
 	"aim_l": [[JOY_AXIS_RIGHT_X, -1.0]], "aim_r": [[JOY_AXIS_RIGHT_X, 1.0]], "aim_u": [[JOY_AXIS_RIGHT_Y, -1.0]], "aim_d": [[JOY_AXIS_RIGHT_Y, 1.0]],
 	"ui_left": [[JOY_AXIS_LEFT_X, -1.0]], "ui_right": [[JOY_AXIS_LEFT_X, 1.0]], "ui_up": [[JOY_AXIS_LEFT_Y, -1.0]], "ui_down": [[JOY_AXIS_LEFT_Y, 1.0]],
 }
+## Actions retenues jusqu'au pas suivant.
+const TAPS: Array[String] = ["dash", "phalanx", "assault", "tortoise", "line", "javelins", "wall", "warcry", "power1", "power2"]
 const POSTURES: Array[String] = ["phalanx", "assault", "tortoise"]
 const PAD_LABELS := {
-	"move": "Stick gauche", "aim": "Stick droit", "attack": "RT", "block": "LT", "dash": "A", "phalanx": "←", "assault": "↑", "tortoise": "→",
+	"move": "Stick gauche", "aim": "Stick droit", "attack": "X", "heavy": "RT", "power1": "L3", "power2": "R3", "block": "LT", "dash": "A", "phalanx": "←", "assault": "↑", "tortoise": "→",
 	"line": "↓", "javelins": "LB", "wall": "RB", "warcry": "Y", "pause": "Start", "accept": "A", "cancel": "B",
 }
 
@@ -47,6 +51,13 @@ var cursor := Vector2(960, 540)
 var over_ui: Callable
 
 var _attack_blocked := false
+static var _key_names := {}
+
+
+## La disposition du clavier a pu changer pendant l'absence du joueur.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_key_names.clear()
 
 
 func _ready() -> void:
@@ -96,7 +107,7 @@ func _input(event: InputEvent) -> void:
 		device_changed.emit()
 	if event is InputEventMouseButton and event.is_action_pressed("attack"):
 		_attack_blocked = over_ui.is_valid() and over_ui.call(cursor)
-	for id: String in ["dash", "phalanx", "assault", "tortoise", "line", "javelins", "wall", "warcry"]:
+	for id in TAPS:
 		if event.is_action_pressed(id):
 			press(id)
 
@@ -114,6 +125,10 @@ func press(id: String) -> void:
 			frame.wall = true
 		"warcry":
 			frame.warcry = true
+		"power1":
+			frame.power1 = true
+		"power2":
+			frame.power2 = true
 		_:
 			if POSTURES.has(id):
 				frame.posture = id
@@ -132,6 +147,7 @@ func sample(sim: BattleSim, world: WorldView) -> BattleInput:
 	frame.move = dir
 	frame.attack = Input.is_action_pressed("attack") and not (_attack_blocked and not using_pad)
 	frame.block = Input.is_action_pressed("block")
+	frame.heavy = Input.is_action_pressed("heavy")
 	var at := Vector2(sim.x[sim.king], sim.y[sim.king])
 	if using_pad:
 		var right := stick("aim", AIM_DEAD)
@@ -164,6 +180,7 @@ func reset() -> void:
 	frame.move = Vector2.ZERO
 	frame.attack = false
 	frame.block = false
+	frame.heavy = false
 
 
 ## Vibration courte, à la manette seulement.
@@ -173,11 +190,14 @@ func rumble(weak: float, strong: float, seconds: float) -> void:
 
 
 ## Nom de la touche tel qu'imprimé sur le clavier du joueur (ZQSD ou WASD).
+## Gardé en mémoire : l'interface le demande à chaque image, et le système est lent à répondre.
 static func key_name(physical: Key) -> String:
-	if DisplayServer.get_name() == "headless":
-		return OS.get_keycode_string(physical)
-	var k := DisplayServer.keyboard_get_label_from_physical(physical)
-	return OS.get_keycode_string(k if k != KEY_NONE else physical)
+	if not _key_names.has(physical):
+		var k := physical
+		if DisplayServer.get_name() != "headless":
+			k = DisplayServer.keyboard_get_label_from_physical(physical)
+		_key_names[physical] = OS.get_keycode_string(k if k != KEY_NONE else physical)
+	return _key_names[physical]
 
 
 func label(action: String) -> String:
@@ -192,6 +212,8 @@ func label(action: String) -> String:
 			return "Clic gauche"
 		"block":
 			return "Clic droit"
+		"heavy":
+			return "Maj"
 		"dash":
 			return "Espace"
 		"pause", "cancel":

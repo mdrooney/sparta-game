@@ -22,6 +22,12 @@ const SOUNDS := {
 	"build": [-8.0, 0.2, 0.08, 2], "collapse": [-6.0, 0.2, 0.06, 2], "leap": [-14.0, 0.12, 0.12, 0],
 	"drop": [-9.0, 0.15, 0.04, 2], "pickup": [-7.0, 0.1, 0.04, 2],
 	"ui": [-14.0, 0.03, 0.03, 3], "buy": [-8.0, 0.05, 0.04, 3], "unlock": [-6.0, 0.3, 0.0, 3], "boon": [-6.0, 0.3, 0.0, 3],
+	"swing2": [-12.0, 0.05, 0.08, 1], "finish": [-6.0, 0.1, 0.05, 2], "riposte": [-4.0, 0.1, 0.03, 3], "charge_up": [-13.0, 0.2, 0.02, 2], "charge_ready": [-7.0, 0.2, 0.0, 3],
+	"heavy_spear": [-6.0, 0.1, 0.05, 2], "heavy_sword": [-6.0, 0.1, 0.05, 2], "heavy_club": [-3.0, 0.1, 0.04, 3], "heavy_disc": [-7.0, 0.1, 0.05, 2], "heavy_bow": [-6.0, 0.1, 0.05, 2],
+	"shield_bash": [-4.0, 0.1, 0.04, 3], "spear_throw": [-4.0, 0.1, 0.03, 3], "king_leap": [-7.0, 0.1, 0.04, 3], "royal_guard": [-5.0, 0.2, 0.0, 3], "whirlwind": [-6.0, 0.2, 0.03, 3], "banner": [-4.0, 0.2, 0.0, 3],
+	"ignite": [-16.0, 0.12, 0.15, 0], "rank_up": [-15.0, 0.25, 0.04, 1], "oath": [-3.0, 0.3, 0.0, 3], "banish": [-7.0, 0.1, 0.0, 3],
+	"reveal_0": [-11.0, 0.03, 0.05, 2], "reveal_1": [-9.0, 0.03, 0.02, 2], "reveal_2": [-7.0, 0.03, 0.0, 3], "reveal_3": [-4.0, 0.03, 0.0, 3],
+	"podium": [-7.0, 0.05, 0.02, 3], "champion": [-4.0, 0.2, 0.0, 3],
 	"wave_start": [-4.0, 0.5, 0.0, 3], "wave_won": [-5.0, 0.5, 0.0, 3], "defeat": [-4.0, 0.5, 0.0, 3],
 }
 
@@ -34,6 +40,7 @@ var _gain := {}
 var _mood := ""
 var _music_volume := 0.7
 var _sfx_volume := 0.8
+var _charge := 0.0
 var _sfx_bus := &"Sfx"
 var _music_bus := &"Music"
 
@@ -182,6 +189,16 @@ func _far(sim: BattleSim, ax: float) -> float:
 	return -minf(absf(ax - sim.x[sim.king]) * 0.5, 14.0)
 
 
+## À chaque image de bataille : la charge du roi monte, puis tinte quand elle est pleine.
+func follow(sim: BattleSim) -> void:
+	var full: float = sim.bal.king.charge_time
+	if sim.king_charge > 0.1 and _charge <= 0.1:
+		play("charge_up")
+	if sim.king_charge >= full - 0.001 and _charge < full - 0.001:
+		play("charge_ready")
+	_charge = sim.king_charge
+
+
 func on_events(events: Array, sim: BattleSim) -> void:
 	# Un seul son par genre et par pas, au plus proche du roi : la mêlée reste lisible.
 	var near := {}
@@ -212,7 +229,20 @@ func on_events(events: Array, sim: BattleSim) -> void:
 			Ev.SHIELD_BREAK:
 				_note(near, "shield_break", _far(sim, sim.x[e[1]]))
 			Ev.SWING:
-				_note(near, {"club": "swing_heavy", "disc": "disc", "bow": "bow"}.get(e[2], "swing"), 0.0)
+				match e[4]:
+					"heavy":
+						# Une charge relâchée trop tôt s'entend moins.
+						_note(near, "heavy_" + e[2], -6.0 * (1.0 - float(e[5])))
+					"riposte", "finish":
+						_note(near, e[4], 0.0)
+					_:
+						_note(near, {"club": "swing_heavy", "disc": "disc", "bow": "bow"}.get(e[2], "swing2" if e[4] == "hit2" else "swing"), 0.0)
+			Ev.POWER:
+				_note(near, "king_leap" if e[1] == "leap" else e[1], 0.0)
+			Ev.IGNITE:
+				_note(near, "ignite", _far(sim, sim.x[e[1]]))
+			Ev.RANK_UP:
+				_note(near, "rank_up", 4.0 if int(e[2]) >= 3 else 0.0)
 			Ev.DASH:
 				_note(near, "dash", 0.0)
 			Ev.PARRY:

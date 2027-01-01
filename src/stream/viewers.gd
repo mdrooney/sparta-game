@@ -3,6 +3,9 @@
 class_name Viewers
 extends RefCounted
 
+## Hommes attribués en pleine partie (pas au début) : noms affichables.
+signal enlisted(names: PackedStringArray)
+
 enum Result { ENLISTED, WAITING, ALREADY, FULL, BANNED, INVALID }
 
 const MAX_WAITING := 500
@@ -15,7 +18,8 @@ var hidden := false
 
 var _sim: BattleSim
 var _rng := RandomNumberGenerator.new()
-## login -> {name, man}, par ordre d'inscription. `man` : son homme vivant, sinon -1.
+## login -> {name, man, auto}, par ordre d'inscription. `man` : son homme vivant, sinon -1.
+## `auto` : nom entré par le joueur ; il ne peut pas réécrire « !300 », il est donc réengagé après chaque mort.
 var _people := {}
 var _queue: Array[String] = []
 ## Par homme. Un mort garde son nom (annonces, podium, stèle) : il ne sera jamais réattribué.
@@ -46,7 +50,7 @@ func bind(sim: BattleSim) -> void:
 		_people[login].man = -1
 		_queue.append(login)
 	_draw_lots()
-	assign_waiting()
+	assign_waiting(true)
 	while _queue.size() > MAX_WAITING:
 		_people.erase(_queue.pop_back())
 
@@ -65,7 +69,7 @@ func on_message(login: String, display: String, text: String) -> void:
 			leave(login)
 
 
-func request(login: String, display: String) -> Result:
+func request(login: String, display: String, auto := false) -> Result:
 	login = _key(login)
 	var shown := clean_name(display)
 	if shown == "":
@@ -78,7 +82,7 @@ func request(login: String, display: String) -> Result:
 		return Result.ALREADY
 	if _queue.size() >= MAX_WAITING:
 		return Result.FULL
-	_people[login] = {"name": shown, "man": -1}
+	_people[login] = {"name": shown, "man": -1, "auto": auto or _people.get(login, {}).get("auto", false)}
 	_queue.append(login)
 	assign_waiting()
 	return Result.ENLISTED if _people[login].man >= 0 else Result.WAITING
@@ -111,7 +115,7 @@ func add_list(text: String) -> int:
 	var added := 0
 	for part in text.left(MAX_LIST).replace(";", "\n").replace(",", "\n").replace("\r", "\n").split("\n", false):
 		var shown := clean_name(part.strip_edges().trim_prefix("@"))
-		var got := request(shown, shown)
+		var got := request(shown, shown, true)
 		if got == Result.FULL:
 			break
 		if got == Result.ENLISTED or got == Result.WAITING:
@@ -120,9 +124,10 @@ func add_list(text: String) -> int:
 
 
 ## Donne un homme libre à chaque nom en attente, tant qu'il en reste.
-func assign_waiting() -> void:
+func assign_waiting(quiet := false) -> void:
 	if _lot.is_empty():
 		return
+	var fresh := PackedStringArray()
 	var still: Array[String] = []
 	for login in _queue:
 		var i := -1 if _fallen.has(login) else _pick()
@@ -132,7 +137,10 @@ func assign_waiting() -> void:
 		_people[login].man = i
 		_logins[i] = login
 		_names[i] = _people[login].name
+		fresh.append(_names[i])
 	_queue = still
+	if not quiet and not fresh.is_empty():
+		enlisted.emit(fresh)
 
 
 ## Tire l'ordre de sortie des hommes libres : poids 1 / (rang + 1)², les premiers rangs sortent plus souvent.
@@ -173,8 +181,11 @@ func on_death(i: int) -> void:
 		_fallen[login] = true
 
 
-## Fin de vague : ceux qui se sont réengagés reçoivent un nouvel homme.
+## Fin de vague : ceux qui se sont réengagés reçoivent un nouvel homme. Les noms de la liste se réengagent seuls.
 func on_wave_end() -> void:
+	for login: String in _fallen:
+		if _people.has(login) and _people[login].auto and not login in _queue and _queue.size() < MAX_WAITING:
+			_queue.append(login)
 	_fallen.clear()
 	_draw_lots()
 	assign_waiting()

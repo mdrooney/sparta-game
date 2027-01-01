@@ -1,10 +1,11 @@
-## Titre : choix de l'arme, commencer, exploits, réglages, quitter.
+## Titre : choix de l'arme, commencer, exploits, spectateurs, réglages, quitter.
 class_name TitleScreen
 extends Control
 
 signal start
 signal quests
 signal options
+signal audience
 signal quit
 signal chosen
 signal denied(reason: String)
@@ -48,14 +49,13 @@ func open() -> void:
 	UiKit.label(_box, "MOLON LABE", Rect2(104, 70, 1200, 150), 124, UiKit.CREAM, UiKit.black)
 	UiKit.label(_box, "Trois cents hoplites, un défilé, des vagues sans fin.", Rect2(112, 222, 900, 40), 28, UiKit.CREAM)
 	var y := 306.0
-	for b: Array in [["Commencer", start.emit], ["Exploits", quests.emit], ["Réglages", options.emit], ["Quitter", quit.emit]]:
+	for b: Array in [["Commencer", start.emit], ["Exploits", quests.emit], ["Spectateurs", audience.emit], ["Réglages", options.emit], ["Quitter", quit.emit]]:
 		var btn := UiKit.button(_box, b[0], Rect2(MENU.position.x, y, MENU.size.x, MENU.size.y), b[1], 28)
 		if y < 310.0:
 			_first = btn
 			btn.text = "Commencer"
 			btn.add_theme_font_override("font", UiKit.black)
-			btn.add_theme_stylebox_override("normal", UiKit.box(Color("6e1a17"), UiKit.GOLD, 3))
-			btn.add_theme_stylebox_override("hover", UiKit.box(Color("8f2420"), UiKit.CREAM, 3))
+			UiKit.primary(btn)
 		elif b[0] == "Exploits":
 			btn.text = "Exploits : %d sur %d" % [profile.done.size(), data.content.quests.size()]
 		y += 74.0
@@ -93,13 +93,13 @@ func _weapon(id: String, r: Rect2) -> void:
 	var b := UiKit.button(_box, "", r, _pick.bind(id))
 	_cards[id] = b
 	var w := r.size.x
-	var pic := UiKit.picture(b, UiKit.icon(id), Rect2(14, 12, 64, 64))
-	UiKit.label(b, weapon.name, Rect2(90, 12, w - 98, 32), 21, UiKit.CREAM if open_ else UiKit.DIM, UiKit.black)
-	var tag := UiKit.label(b, "Verrouillée", Rect2(90, 44, w - 98, 28), 19, UiKit.ALERT, UiKit.black)
-	var text := Rect2(16, 88, w - 28, 64)
+	var pic := UiKit.picture(b, UiKit.icon(id), Rect2(20, 18, 64, 64))
+	UiKit.label(b, weapon.name, Rect2(94, 20, w - 110, 32), 20, UiKit.CREAM if open_ else UiKit.DIM, UiKit.black)
+	var tag := UiKit.label(b, "Verrouillée", Rect2(94, 48, w - 110, 28), 19, UiKit.ALERT, UiKit.black)
+	var text := Rect2(24, 88, w - 44, 64)
 	if open_:
 		tag.name = "Tag"
-		UiKit.label(b, weapon.desc, text, 20, UiKit.CREAM, null, HORIZONTAL_ALIGNMENT_LEFT, true)
+		UiKit.label(b, weapon.desc, text, 19, UiKit.CREAM, null, HORIZONTAL_ALIGNMENT_LEFT, true)
 	else:
 		pic.modulate = Color(0.42, 0.4, 0.38)
 		UiKit.label(b, profile.quest_for("weapon", id).desc, text, 19, UiKit.DIM, null, HORIZONTAL_ALIGNMENT_LEFT, true)
@@ -109,7 +109,7 @@ func _mark() -> void:
 	for id: String in _cards:
 		var on: bool = profile.settings.weapon == id
 		var b: Button = _cards[id]
-		b.add_theme_stylebox_override("normal", UiKit.box(UiKit.STONE_HI if on else Color(UiKit.STONE_UP, 0.95), UiKit.GOLD if on else UiKit.EDGE, 4 if on else 2))
+		b.add_theme_stylebox_override("normal", UiKit.skin("order_active" if on else "button_normal"))
 		var tag := b.get_node_or_null("Tag") as Label
 		if tag:
 			tag.text = "◆ Choisie" if on else "Choisir"
