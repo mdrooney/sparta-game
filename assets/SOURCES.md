@@ -1,7 +1,7 @@
 # Sources des images et musiques
 
 Images et musiques PixelLab, assemblées par `tools/build_art.py` (`art/pixellab/raw/` → `art/pixellab/out/`). Aucun nom de film ni d'acteur dans les prompts.
-Total consommé : **208 générations** (solde 4 480,91 → 4 272,91). `fx.png` et les bruitages ne viennent pas de PixelLab.
+Total consommé : **208 générations** (solde 4 480,91 → 4 272,91), puis **37** pour l'interface et les armes du roi (solde → 4 235,91). `fx.png` et les bruitages ne viennent pas de PixelLab.
 
 ## Réglages communs
 
@@ -187,6 +187,85 @@ Cases 48 à 64 : images en plus, non demandées, gardées dans `raw/icons/x_*.pn
 - `bronze` : two stacked bronze ingots
 - `wood` : pile of three brown cut logs
 - `corpses` : grey bone skull with two crossed bones
+
+## Interface, médaillons et armes du roi (37 générations)
+
+Cadres, cartes, barres, podium, galons, couronne de tête et pièces des médaillons : **dessinés par `tools/build_ui.py`**, sans générateur.
+Armes du roi : dessinées par `tools/build_art.py` (`weapon`, `bow`) sur le corps inchangé de `king_v2`, puis animées ci-dessous.
+Retouches après coup : `retouch()` (traînées effacées, flèches redressées, projectile en vol retiré). Maquettes : `tools/mockup_ui.py`.
+
+### Icônes, second lot
+
+`create_1_direction_object`, 32 px, `view=sidescroller`, 10 générations pour 64 images, id `5a380438-dd17-4e59-8a01-4df08fa439a9`.
+Même description commune que le premier lot ; `style_images` : shield, sword, zeus, athena_guard, fire_javelins, masonry, king, javelins.
+Extraites de la planche de revue. Images non retenues : `raw/icons/y_*.png`. `shield_bash` (éclats) et `viewers` (points de la bulle) sont retouchées par script.
+
+- `static` (image 0) : round bronze shield crackling with yellow electric sparks all around
+- `finisher` (image 2) : two crossed bronze swords with one big bright white four-point star impact where they cross
+- `power_haste` (image 4) : bronze hourglass with golden sand and a small yellow lightning bolt beside it
+- `ignite` (image 6) : bronze spear head wrapped in orange flames pointing up
+- `ballistics` (image 9) : javelin flying along a dotted curved arc trajectory toward a round target
+- `wall_blast` (image 10) : stone wall made of blocks exploding apart with orange blast in the middle
+- `martyr` (image 12) : broken bronze spartan helmet lying with a glowing golden soul flame rising from it
+- `wall_dps` (image 15) : low wall of stacked round bronze shields with iron spear points sticking out
+- `last_breath` (image 16) : pale blue ghost soul in the shape of a spartan helmet, wispy tail
+- `tyche` (image 18) : bronze wheel of fortune with eight spokes and a green four-leaf clover at the centre
+- `interest` (image 21) : stack of golden coins with a green sprout growing from the top
+- `shield_regen` (image 23) : round bronze shield half broken, being repaired by a smith hammer
+- `lifesteal` (image 57) : bronze dagger with red blood drops and a red heart
+- `assault_damage` (image 27) : three bronze spear heads charging side by side pointing right, with speed lines
+- `shield_bash` (image 28) : big round bronze shield thrust forward to the right with white impact lines
+- `spear_throw` (image 62) : one long golden spear flying to the right with a bright light trail
+- `leap` (image 32) : bronze greave and sandal leg stomping down with circular shock wave rings on the ground
+- `royal_guard` (image 34) : golden crown above two crossed bronze spears and a small shield
+- `whirlwind` (image 36) : bronze sword surrounded by a circular pale wind swirl
+- `banner` (image 38) : tall crimson war banner hanging from a golden crossbar pole planted in the ground
+- `heavy` (image 40) : big bronze clenched gauntlet fist surrounded by rising golden energy chevrons
+- `riposte` (image 43) : round bronze shield with a sword counter striking out from behind it and a white spark
+- `banish` (image 44) : clay greek tablet broken in half by a big red cross
+- `reroll` (image 46) : two bone knuckle dice with black dots
+- `viewers` (image 48) : ancient greek theatre mask with a small speech bubble above it
+- `veteran` (image 50) : bronze military medal shield with two golden chevrons
+- `laurel` (image 52) : golden green laurel wreath crown, open at the top, round
+
+### Emblèmes des dieux
+
+`create_1_direction_object`, 44 px, `view=sidescroller`, 10 générations pour 16 images, id `d9367b6a-cb76-4809-89b1-06a6101282c3`, palette
+`#050404 #3a2410 #683d1a #8a5f28 #b98a3e #e6c27a #f6d47d #fff4cf`. Description commune : « emblem struck in gold relief for an ancient greek coin, single bold
+symbol centred, front view, chunky readable silhouette, black outline, flat transparent background, no coin, no circle, no frame ».
+Non retenus : `raw/emblems/x_*.png`.
+
+- `ares` (image 0) : fierce bronze greek war helmet with crest in front view, angry
+- `athena` (image 2) : wise owl with big round eyes, front view, wings folded
+- `zeus` (image 5) : thick thunderbolt with pointed prongs at both ends, diagonal, ancient greek style
+- `hephaestus` (image 7) : heavy blacksmith hammer over an anvil
+- `hades` (image 8) : two-pronged bident spear behind a human skull
+- `hermes` (image 15) : winged herald staff with two coiled snakes
+
+### Animations du roi armé
+
+`animate_image_pixminimax`, 8 images, `view=high top-down`, `direction=east`, départ `raw/king_<arme>_start.png` (116×76), 1 génération chacune.
+Marches : dernière image imposée = première. `king_heavy` (la lance) part de `king_spear_start.png`.
+
+| Fichier brut | Graine | Identifiant | Prompt |
+|---|---|---|---|
+| king_disc_attack | 3 | f096079a-a5f1-4751-b674-cfbca046238a | swings the arm with the bronze disc back behind his shoulder, then hurls it forward to the right with the arm fully stretched, the disc flies out of the picture to the right, his hand is empty, then he raises his arm back; feet stay planted, shield stays in front |
+| king_bow_attack | 3 | d9feba4f-bfef-4f4d-9c56-0b430e63f6c6 | pulls the string of the golden bow far back with an arrow nocked pointing right, aims, then releases, the arrow flies out to the right, the bow stays vertical in front of him; feet stay planted |
+| king_club_heavy | 3 | 645d1713-e165-4ea5-8325-5edb206f7c75 | jumps up with the club raised in both hands high above his head, then crashes down slamming the club onto the ground in front with huge force, crouched low, then stands back up to the first pose |
+| king_sword_attack | 3 | 3d794788-c58f-4ea6-ad04-1c2f0137df19 | lunges slightly and slashes the sword hard forward to the right in one fast diagonal cut from high to low, the blade sweeps in front of the shield and stretches out to the right, then he raises the sword back to the first pose; feet stay planted, shield stays in front |
+| king_sword_heavy | 3 | 2035e5a9-13b6-4a10-b05c-35b6f7163302 | crouches, then spins around once full circle with the sword stretched out horizontally at arm's length, crimson cape flying around him, then returns to the first pose facing right |
+| king_disc_heavy | 3 | 501c66f5-596d-4c6f-bdd0-50e1ebffb5ff | twists his whole body backward winding up with the disc low behind him, then unwinds violently and hurls the disc forward to the right with his arm stretched, cape flying, then returns to the first pose |
+| king_bow_heavy | 3 | cf55d07c-6ca0-44a0-a98f-b9986844d6d4 | leans back, points the golden bow upward to the right at an angle, pulls the string very far back with several arrows nocked in a fan, holds, then releases them all at once, then returns to the first pose |
+| king_club_attack | 3 | a6123fa5-1b3d-433d-af2f-9ed43a6be66f | raises the heavy club high above his head then smashes it down hard to the right in front of him onto the ground, body leaning into the blow, then lifts the club back to the first pose; feet stay planted, shield stays in front |
+| king_heavy | 3 | 9da81252-a201-4bf4-8eb8-4e192d6ef09d | crouches low pulling the spear far back horizontally, then lunges deeply forward to the right with a huge long step, the spear fully stretched out horizontally, cape flying behind, then returns to the first pose |
+| king_sword_death | 1 | fcba09e7-9434-4899-802d-a3d07484024b | is struck, lets go of the sword which falls on the ground beside him, and falls backward to the left, ends lying flat and motionless on his back on the ground, the round shield lying on top of him; clean, no blood, no effects |
+| king_club_death | 1 | 2e74d57a-1f4b-4004-9e17-d48a15188e79 | is struck, lets go of the club which falls on the ground beside him, and falls backward to the left, ends lying flat and motionless on his back on the ground, the round shield lying on top of him; clean, no blood, no effects |
+| king_club_walk | 5 | 6e8da50b-4dd9-40bb-859a-a59e6c389116 | marching forward in place with a proud steady looping walk cycle, legs stepping, the round shield stays held in front, the club is held still in the same position beside the shield, the long cape sways, the head stays at the same height |
+| king_bow_walk | 5 | 6366763e-e5cc-4543-897d-c2d6dd1de79a | marching forward in place with a proud steady looping walk cycle, legs stepping, the round shield stays held in front, the bow is held still in the same position beside the shield, the long cape sways, the head stays at the same height |
+| king_disc_walk | 5 | e384f76c-a3d9-45b2-9a78-6a65305fdfdd | marching forward in place with a proud steady looping walk cycle, legs stepping, the round shield stays held in front, the disc is held still in the same position beside the shield, the long cape sways, the head stays at the same height |
+| king_bow_death | 1 | 469e92f8-53c7-4dd6-ab33-4668c24ee0c6 | is struck, lets go of the bow which falls on the ground beside him, and falls backward to the left, ends lying flat and motionless on his back on the ground, the round shield lying on top of him; clean, no blood, no effects |
+| king_sword_walk | 5 | a9272482-1176-40ce-851f-70aebee10c57 | marching forward in place with a proud steady looping walk cycle, legs stepping, the round shield stays held in front, the sword is held still in the same position beside the shield, the long cape sways, the head stays at the same height |
+| king_disc_death | 1 | 791b6eb4-2ad9-4a81-a890-4050efed5b69 | is struck, lets go of the disc which falls on the ground beside him, and falls backward to the left, ends lying flat and motionless on his back on the ground, the round shield lying on top of him; clean, no blood, no effects |
 
 ## Musique
 

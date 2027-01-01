@@ -132,11 +132,11 @@
   },
   "king": {
    "file": "king.png",
-   "frame_width": 90,
-   "frame_height": 58,
+   "frame_width": 98,
+   "frame_height": 64,
    "anchor": [
-    32,
-    56
+    41,
+    59
    ],
    "animations": {
     "idle": {
@@ -159,6 +159,164 @@
      "row": 3,
      "frames": 6,
      "fps": 10
+    },
+    "heavy": {
+     "row": 4,
+     "frames": 6,
+     "fps": 12,
+     "hit_frame": 2
+    }
+   }
+  },
+  "king_sword": {
+   "file": "king_sword.png",
+   "frame_width": 98,
+   "frame_height": 64,
+   "anchor": [
+    41,
+    59
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 8,
+     "fps": 11
+    },
+    "death": {
+     "row": 2,
+     "frames": 6,
+     "fps": 10
+    },
+    "attack": {
+     "row": 3,
+     "frames": 6,
+     "fps": 14,
+     "hit_frame": 2
+    },
+    "heavy": {
+     "row": 4,
+     "frames": 7,
+     "fps": 14,
+     "hit_frame": 1
+    }
+   }
+  },
+  "king_club": {
+   "file": "king_club.png",
+   "frame_width": 98,
+   "frame_height": 64,
+   "anchor": [
+    41,
+    59
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 8,
+     "fps": 11
+    },
+    "death": {
+     "row": 2,
+     "frames": 6,
+     "fps": 10
+    },
+    "attack": {
+     "row": 3,
+     "frames": 6,
+     "fps": 14,
+     "hit_frame": 2
+    },
+    "heavy": {
+     "row": 4,
+     "frames": 6,
+     "fps": 12,
+     "hit_frame": 2
+    }
+   }
+  },
+  "king_disc": {
+   "file": "king_disc.png",
+   "frame_width": 98,
+   "frame_height": 64,
+   "anchor": [
+    41,
+    59
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 8,
+     "fps": 11
+    },
+    "death": {
+     "row": 2,
+     "frames": 6,
+     "fps": 10
+    },
+    "attack": {
+     "row": 3,
+     "frames": 6,
+     "fps": 14,
+     "hit_frame": 3
+    },
+    "heavy": {
+     "row": 4,
+     "frames": 6,
+     "fps": 12,
+     "hit_frame": 3
+    }
+   }
+  },
+  "king_bow": {
+   "file": "king_bow.png",
+   "frame_width": 98,
+   "frame_height": 64,
+   "anchor": [
+    41,
+    59
+   ],
+   "animations": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1
+    },
+    "walk": {
+     "row": 1,
+     "frames": 8,
+     "fps": 11
+    },
+    "death": {
+     "row": 2,
+     "frames": 6,
+     "fps": 10
+    },
+    "attack": {
+     "row": 3,
+     "frames": 6,
+     "fps": 14,
+     "hit_frame": 4
+    },
+    "heavy": {
+     "row": 4,
+     "frames": 6,
+     "fps": 12,
+     "hit_frame": 4
     }
    }
   },
@@ -572,7 +730,34 @@
    "fire_javelins",
    "favor",
    "masonry",
-   "echo"
+   "echo",
+   "static",
+   "finisher",
+   "power_haste",
+   "ignite",
+   "ballistics",
+   "wall_blast",
+   "martyr",
+   "wall_dps",
+   "last_breath",
+   "tyche",
+   "interest",
+   "shield_regen",
+   "lifesteal",
+   "assault_damage",
+   "shield_bash",
+   "spear_throw",
+   "leap",
+   "royal_guard",
+   "whirlwind",
+   "banner",
+   "heavy",
+   "riposte",
+   "banish",
+   "reroll",
+   "viewers",
+   "veteran",
+   "laurel"
   ]
  },
  "backgrounds": {

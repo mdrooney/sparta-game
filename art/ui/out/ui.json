@@ -1,0 +1,990 @@
+{
+ "panel": {
+  "file": "ui/panel.png",
+  "width": 64,
+  "height": 64,
+  "margins": [
+   16,
+   16,
+   16,
+   16
+  ],
+  "center": "tile",
+  "padding": [
+   10,
+   10,
+   10,
+   10
+  ]
+ },
+ "panel_hud": {
+  "file": "ui/panel_hud.png",
+  "width": 52,
+  "height": 52,
+  "margins": [
+   10,
+   10,
+   10,
+   10
+  ],
+  "center": "tile",
+  "padding": [
+   7,
+   7,
+   7,
+   7
+  ]
+ },
+ "panel_light": {
+  "file": "ui/panel_light.png",
+  "width": 40,
+  "height": 40,
+  "margins": [
+   8,
+   8,
+   8,
+   8
+  ],
+  "center": "tile",
+  "padding": [
+   7,
+   7,
+   7,
+   7
+  ]
+ },
+ "title_band": {
+  "file": "ui/title_band.png",
+  "width": 96,
+  "height": 44,
+  "margins": [
+   20,
+   12,
+   20,
+   12
+  ],
+  "center": "tile",
+  "padding": [
+   24,
+   12,
+   24,
+   12
+  ],
+  "edges": "tile",
+  "note": "hauteur fixe de 44 (88 px) ; largeur libre, multiple de 8 pour un méandre entier"
+ },
+ "meander": {
+  "file": "ui/meander.png",
+  "width": 64,
+  "height": 9,
+  "margins": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "center": "tile",
+  "note": "frise répétée en largeur, période de 8"
+ },
+ "button_normal": {
+  "file": "ui/button_normal.png",
+  "width": 40,
+  "height": 30,
+  "margins": [
+   9,
+   9,
+   9,
+   9
+  ],
+  "center": "tile",
+  "padding": [
+   10,
+   6,
+   10,
+   6
+  ]
+ },
+ "button_hover": {
+  "file": "ui/button_hover.png",
+  "width": 40,
+  "height": 30,
+  "margins": [
+   9,
+   9,
+   9,
+   9
+  ],
+  "center": "tile",
+  "padding": [
+   10,
+   6,
+   10,
+   6
+  ]
+ },
+ "button_pressed": {
+  "file": "ui/button_pressed.png",
+  "width": 40,
+  "height": 30,
+  "margins": [
+   9,
+   9,
+   9,
+   9
+  ],
+  "center": "tile",
+  "padding": [
+   10,
+   7,
+   10,
+   5
+  ]
+ },
+ "button_disabled": {
+  "file": "ui/button_disabled.png",
+  "width": 40,
+  "height": 30,
+  "margins": [
+   9,
+   9,
+   9,
+   9
+  ],
+  "center": "tile",
+  "padding": [
+   10,
+   6,
+   10,
+   6
+  ],
+  "note": "hachures de période 8"
+ },
+ "button_primary_normal": {
+  "file": "ui/button_primary_normal.png",
+  "width": 40,
+  "height": 30,
+  "margins": [
+   9,
+   9,
+   9,
+   9
+  ],
+  "center": "tile",
+  "padding": [
+   10,
+   6,
+   10,
+   6
+  ],
+  "note": "action principale (lancer la vague)"
+ },
+ "button_primary_hover": {
+  "file": "ui/button_primary_hover.png",
+  "width": 40,
+  "height": 30,
+  "margins": [
+   9,
+   9,
+   9,
+   9
+  ],
+  "center": "tile",
+  "padding": [
+   10,
+   6,
+   10,
+   6
+  ],
+  "note": "action principale (lancer la vague)"
+ },
+ "button_primary_pressed": {
+  "file": "ui/button_primary_pressed.png",
+  "width": 40,
+  "height": 30,
+  "margins": [
+   9,
+   9,
+   9,
+   9
+  ],
+  "center": "tile",
+  "padding": [
+   10,
+   6,
+   10,
+   6
+  ],
+  "note": "action principale (lancer la vague)"
+ },
+ "focus": {
+  "file": "ui/focus.png",
+  "width": 28,
+  "height": 28,
+  "margins": [
+   6,
+   6,
+   6,
+   6
+  ],
+  "center": "tile",
+  "expand": 3,
+  "note": "cadre de focus manette, dessiné par-dessus, débordant de 3"
+ },
+ "order_normal": {
+  "file": "ui/order_normal.png",
+  "width": 40,
+  "height": 40,
+  "margins": [
+   12,
+   12,
+   12,
+   12
+  ],
+  "center": "tile",
+  "padding": [
+   5,
+   5,
+   5,
+   5
+  ]
+ },
+ "order_hover": {
+  "file": "ui/order_hover.png",
+  "width": 40,
+  "height": 40,
+  "margins": [
+   12,
+   12,
+   12,
+   12
+  ],
+  "center": "tile",
+  "padding": [
+   5,
+   5,
+   5,
+   5
+  ]
+ },
+ "order_active": {
+  "file": "ui/order_active.png",
+  "width": 40,
+  "height": 40,
+  "margins": [
+   12,
+   12,
+   12,
+   12
+  ],
+  "center": "tile",
+  "padding": [
+   5,
+   5,
+   5,
+   5
+  ]
+ },
+ "order_wait": {
+  "file": "ui/order_wait.png",
+  "width": 40,
+  "height": 40,
+  "margins": [
+   12,
+   12,
+   12,
+   12
+  ],
+  "center": "tile",
+  "padding": [
+   5,
+   5,
+   5,
+   5
+  ]
+ },
+ "order_fill": {
+  "file": "ui/order_fill.png",
+  "width": 16,
+  "height": 16,
+  "margins": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "center": "tile",
+  "padding": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "note": "remplissage montant d'une case en attente : à poser à 4 du bord, rogné par le haut"
+ },
+ "order_pointer": {
+  "file": "ui/order_pointer.png",
+  "width": 18,
+  "height": 11,
+  "anchor": [
+   9,
+   2
+  ],
+  "note": "languette posée au milieu du bord haut de la case active"
+ },
+ "keycap": {
+  "file": "ui/keycap.png",
+  "width": 18,
+  "height": 18,
+  "margins": [
+   4,
+   4,
+   4,
+   5
+  ],
+  "center": "tile",
+  "padding": [
+   4,
+   2,
+   4,
+   4
+  ],
+  "note": "touche du clavier, texte sombre #17110d"
+ },
+ "bar_life": {
+  "file": "ui/bar_life.png",
+  "width": 48,
+  "height": 18,
+  "margins": [
+   10,
+   4,
+   10,
+   4
+  ],
+  "center": "tile",
+  "inner": [
+   8,
+   3,
+   8,
+   3
+  ],
+  "note": "hauteur fixe de 18 ; le remplissage va dans « inner »"
+ },
+ "bar_fury": {
+  "file": "ui/bar_fury.png",
+  "width": 48,
+  "height": 14,
+  "margins": [
+   10,
+   4,
+   10,
+   4
+  ],
+  "center": "tile",
+  "inner": [
+   8,
+   3,
+   8,
+   3
+  ],
+  "note": "hauteur fixe de 14 ; le remplissage va dans « inner »"
+ },
+ "bar_boss": {
+  "file": "ui/bar_boss.png",
+  "width": 48,
+  "height": 22,
+  "margins": [
+   10,
+   4,
+   10,
+   4
+  ],
+  "center": "tile",
+  "inner": [
+   8,
+   3,
+   8,
+   3
+  ],
+  "note": "hauteur fixe de 22 ; le remplissage va dans « inner »"
+ },
+ "fill_life": {
+  "file": "ui/fill_life.png",
+  "width": 16,
+  "height": 12,
+  "margins": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "center": "tile",
+  "note": "répété en largeur, période de 8 ou 16"
+ },
+ "fill_life_low": {
+  "file": "ui/fill_life_low.png",
+  "width": 16,
+  "height": 12,
+  "margins": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "center": "tile",
+  "note": "répété en largeur, période de 8 ou 16"
+ },
+ "fill_fury": {
+  "file": "ui/fill_fury.png",
+  "width": 16,
+  "height": 8,
+  "margins": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "center": "tile",
+  "note": "répété en largeur, période de 8 ou 16"
+ },
+ "fill_fury_full": {
+  "file": "ui/fill_fury_full.png",
+  "width": 16,
+  "height": 8,
+  "margins": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "center": "tile",
+  "note": "répété en largeur, période de 8 ou 16"
+ },
+ "fill_boss": {
+  "file": "ui/fill_boss.png",
+  "width": 16,
+  "height": 16,
+  "margins": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "center": "tile",
+  "note": "répété en largeur, période de 8 ou 16"
+ },
+ "fill_wave": {
+  "file": "ui/fill_wave.png",
+  "width": 16,
+  "height": 8,
+  "margins": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "center": "tile",
+  "note": "répété en largeur, période de 8 ou 16"
+ },
+ "bar_tip": {
+  "file": "ui/bar_tip.png",
+  "width": 3,
+  "height": 12,
+  "note": "arête claire au bout du remplissage, rognée à la hauteur de la barre"
+ },
+ "power_slot": {
+  "file": "ui/power_slot.png",
+  "width": 46,
+  "height": 46,
+  "inner": [
+   6,
+   6,
+   6,
+   6
+  ],
+  "note": "icône de 32 centrée"
+ },
+ "power_ready": {
+  "file": "ui/power_ready.png",
+  "width": 46,
+  "height": 46,
+  "inner": [
+   6,
+   6,
+   6,
+   6
+  ],
+  "note": "icône de 32 centrée"
+ },
+ "power_empty": {
+  "file": "ui/power_empty.png",
+  "width": 46,
+  "height": 46,
+  "inner": [
+   6,
+   6,
+   6,
+   6
+  ],
+  "note": "icône de 32 centrée"
+ },
+ "power_cooldown": {
+  "file": "ui/power_cooldown.png",
+  "width": 46,
+  "height": 46,
+  "note": "voile de recharge, rogné en secteur (TextureProgressBar, sens horaire) ; seule image à alpha partiel"
+ },
+ "power_ring": {
+  "file": "ui/power_ring.png",
+  "width": 46,
+  "height": 46,
+  "note": "liseré d'or de recharge, rogné en secteur par-dessus l'anneau"
+ },
+ "card_common": {
+  "file": "ui/card_common.png",
+  "width": 238,
+  "height": 276,
+  "canvas": [
+   238,
+   276
+  ],
+  "card": [
+   14,
+   24,
+   210,
+   240
+  ],
+  "icon": [
+   87,
+   49,
+   64,
+   64
+  ],
+  "title": [
+   32,
+   122,
+   174,
+   20
+  ],
+  "text": [
+   38,
+   150,
+   162,
+   58
+  ],
+  "foot": [
+   30,
+   212,
+   178,
+   18
+  ],
+  "god": [
+   33,
+   41,
+   32,
+   32
+  ],
+  "key": [
+   186,
+   43,
+   18,
+   18
+  ],
+  "rarity": [
+   71,
+   236,
+   96,
+   14
+  ],
+  "gems": 1
+ },
+ "card_rare": {
+  "file": "ui/card_rare.png",
+  "width": 238,
+  "height": 276,
+  "canvas": [
+   238,
+   276
+  ],
+  "card": [
+   14,
+   24,
+   210,
+   240
+  ],
+  "icon": [
+   87,
+   49,
+   64,
+   64
+  ],
+  "title": [
+   32,
+   122,
+   174,
+   20
+  ],
+  "text": [
+   38,
+   150,
+   162,
+   58
+  ],
+  "foot": [
+   30,
+   212,
+   178,
+   18
+  ],
+  "god": [
+   33,
+   41,
+   32,
+   32
+  ],
+  "key": [
+   186,
+   43,
+   18,
+   18
+  ],
+  "rarity": [
+   71,
+   236,
+   96,
+   14
+  ],
+  "gems": 2
+ },
+ "card_epic": {
+  "file": "ui/card_epic.png",
+  "width": 238,
+  "height": 276,
+  "canvas": [
+   238,
+   276
+  ],
+  "card": [
+   14,
+   24,
+   210,
+   240
+  ],
+  "icon": [
+   87,
+   49,
+   64,
+   64
+  ],
+  "title": [
+   32,
+   122,
+   174,
+   20
+  ],
+  "text": [
+   38,
+   150,
+   162,
+   58
+  ],
+  "foot": [
+   30,
+   212,
+   178,
+   18
+  ],
+  "god": [
+   33,
+   41,
+   32,
+   32
+  ],
+  "key": [
+   186,
+   43,
+   18,
+   18
+  ],
+  "rarity": [
+   71,
+   236,
+   96,
+   14
+  ],
+  "gems": 3
+ },
+ "card_divine": {
+  "file": "ui/card_divine.png",
+  "width": 238,
+  "height": 276,
+  "canvas": [
+   238,
+   276
+  ],
+  "card": [
+   14,
+   24,
+   210,
+   240
+  ],
+  "icon": [
+   87,
+   49,
+   64,
+   64
+  ],
+  "title": [
+   32,
+   122,
+   174,
+   20
+  ],
+  "text": [
+   38,
+   150,
+   162,
+   58
+  ],
+  "foot": [
+   30,
+   212,
+   178,
+   18
+  ],
+  "god": [
+   33,
+   41,
+   32,
+   32
+  ],
+  "key": [
+   186,
+   43,
+   18,
+   18
+  ],
+  "rarity": [
+   71,
+   236,
+   96,
+   14
+  ],
+  "gems": 4
+ },
+ "gems_common": {
+  "file": "ui/gems_common.png",
+  "width": 11,
+  "height": 11,
+  "gems": 1
+ },
+ "gems_rare": {
+  "file": "ui/gems_rare.png",
+  "width": 20,
+  "height": 11,
+  "gems": 2
+ },
+ "gems_epic": {
+  "file": "ui/gems_epic.png",
+  "width": 29,
+  "height": 11,
+  "gems": 3
+ },
+ "gems_divine": {
+  "file": "ui/gems_divine.png",
+  "width": 38,
+  "height": 11,
+  "gems": 4
+ },
+ "card_focus": {
+  "file": "ui/card_focus.png",
+  "width": 64,
+  "height": 64,
+  "margins": [
+   8,
+   8,
+   8,
+   8
+  ],
+  "center": "tile",
+  "expand": 6,
+  "note": "cadre de carte survolée ou au focus, autour de « card »"
+ },
+ "podium_1": {
+  "file": "ui/podium_1.png",
+  "width": 164,
+  "height": 124,
+  "stand": [
+   82,
+   3
+  ],
+  "text": [
+   13,
+   43,
+   138,
+   68
+  ],
+  "note": "« stand » : point d'appui des pieds du soldat ; « text » : nom et nombre de tués"
+ },
+ "podium_2": {
+  "file": "ui/podium_2.png",
+  "width": 156,
+  "height": 100,
+  "stand": [
+   78,
+   3
+  ],
+  "text": [
+   13,
+   43,
+   130,
+   44
+  ],
+  "note": "« stand » : point d'appui des pieds du soldat ; « text » : nom et nombre de tués"
+ },
+ "podium_3": {
+  "file": "ui/podium_3.png",
+  "width": 156,
+  "height": 90,
+  "stand": [
+   78,
+   3
+  ],
+  "text": [
+   13,
+   43,
+   130,
+   34
+  ],
+  "note": "« stand » : point d'appui des pieds du soldat ; « text » : nom et nombre de tués"
+ },
+ "laurel_small": {
+  "file": "ui/laurel_small.png",
+  "width": 15,
+  "height": 12,
+  "anchor": [
+   7,
+   11
+  ],
+  "note": "au-dessus de la tête du champion"
+ },
+ "rank_1": {
+  "file": "ui/rank_1.png",
+  "width": 15,
+  "height": 9,
+  "anchor": [
+   7,
+   8
+  ],
+  "note": "galon de vétéran : on compte les chevrons"
+ },
+ "rank_2": {
+  "file": "ui/rank_2.png",
+  "width": 15,
+  "height": 14,
+  "anchor": [
+   7,
+   13
+  ],
+  "note": "galon de vétéran : on compte les chevrons"
+ },
+ "rank_3": {
+  "file": "ui/rank_3.png",
+  "width": 15,
+  "height": 19,
+  "anchor": [
+   7,
+   18
+  ],
+  "note": "galon de vétéran : on compte les chevrons"
+ },
+ "medal_ares": {
+  "file": "ui/medal_ares.png",
+  "width": 64,
+  "height": 64
+ },
+ "medal_ares_off": {
+  "file": "ui/medal_ares_off.png",
+  "width": 64,
+  "height": 64
+ },
+ "medal_ares_small": {
+  "file": "ui/medal_ares_small.png",
+  "width": 32,
+  "height": 32
+ },
+ "medal_athena": {
+  "file": "ui/medal_athena.png",
+  "width": 64,
+  "height": 64
+ },
+ "medal_athena_off": {
+  "file": "ui/medal_athena_off.png",
+  "width": 64,
+  "height": 64
+ },
+ "medal_athena_small": {
+  "file": "ui/medal_athena_small.png",
+  "width": 32,
+  "height": 32
+ },
+ "medal_zeus": {
+  "file": "ui/medal_zeus.png",
+  "width": 64,
+  "height": 64
+ },
+ "medal_zeus_off": {
+  "file": "ui/medal_zeus_off.png",
+  "width": 64,
+  "height": 64
+ },
+ "medal_zeus_small": {
+  "file": "ui/medal_zeus_small.png",
+  "width": 32,
+  "height": 32
+ },
+ "medal_hephaestus": {
+  "file": "ui/medal_hephaestus.png",
+  "width": 64,
+  "height": 64
+ },
+ "medal_hephaestus_off": {
+  "file": "ui/medal_hephaestus_off.png",
+  "width": 64,
+  "height": 64
+ },
+ "medal_hephaestus_small": {
+  "file": "ui/medal_hephaestus_small.png",
+  "width": 32,
+  "height": 32
+ },
+ "medal_hades": {
+  "file": "ui/medal_hades.png",
+  "width": 64,
+  "height": 64
+ },
+ "medal_hades_off": {
+  "file": "ui/medal_hades_off.png",
+  "width": 64,
+  "height": 64
+ },
+ "medal_hades_small": {
+  "file": "ui/medal_hades_small.png",
+  "width": 32,
+  "height": 32
+ },
+ "medal_hermes": {
+  "file": "ui/medal_hermes.png",
+  "width": 64,
+  "height": 64
+ },
+ "medal_hermes_off": {
+  "file": "ui/medal_hermes_off.png",
+  "width": 64,
+  "height": 64
+ },
+ "medal_hermes_small": {
+  "file": "ui/medal_hermes_small.png",
+  "width": 32,
+  "height": 32
+ }
+}

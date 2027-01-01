@@ -489,8 +489,8 @@ func start_wave(n: int) -> void:
 	javelin_cool = 0.0
 	var w: Dictionary = bal.waves
 	var over := maxi(n - 15, 0)
-	_hp_mul = (1.0 + w.hp_growth * (n - 1)) * pow(1.06, over)
-	_dmg_mul = (1.0 + w.damage_growth * (n - 1)) * pow(1.06, over)
+	_hp_mul = (1.0 + w.hp_growth * (n - 1)) * pow(w.late_hp, over)
+	_dmg_mul = (1.0 + w.damage_growth * (n - 1)) * pow(w.late_damage, over)
 	spawn_queue.clear()
 	wave_total = 0
 	var troops: Array[String] = []
@@ -1956,7 +1956,7 @@ func _step_shots() -> void:
 				for e in _foes_in(bx, by, blast):
 					if blaze:
 						_ignite(e)
-					hurt(e, dmg * 0.7, from, by, -1, "arrow")
+					hurt(e, dmg * 0.5, from, by, -1, "arrow")
 			else:
 				var t := nearest(bx, by, 0.9, true)
 				if t >= 0:

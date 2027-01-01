@@ -128,7 +128,7 @@ Barrer deux tiers du défilé crée donc un goulet. Un boss ne contourne pas : i
 ## 5 ter. Vétérans et champion de la vague
 
 - Les ennemis tués par chaque homme sont comptés. À 5, 15 et 40 tués, il gagne un **galon** : +12 % de dégâts et de vie chacun.
-- **À la fin de chaque vague, un podium montre les trois meilleurs tueurs**, avec leur nom ; le premier (hors roi) reçoit une couronne
+- **À la fin de chaque vague, un podium montre les trois meilleurs tueurs**, avec leur nom, roi exclu et cité à part ; le meilleur survivant reçoit une couronne
   de laurier, visible au combat, qui vaut un galon de plus. La fin de partie montre le meilleur des 300.
 
 ## 5 quater. Mode spectateurs
@@ -136,7 +136,7 @@ Barrer deux tiers du défilé crée donc un goulet. Un boss ne contourne pas : i
 - Le joueur entre le nom de sa chaîne Twitch. Le jeu **lit** le chat de façon anonyme : ni compte, ni mot de passe, ni clé.
 - Un spectateur écrit `!300` : il donne son nom à un hoplite vivant et sans spectateur. Son nom flotte au-dessus de lui ; sa mort, ses
   galons et son rang au podium sont annoncés. S'il meurt, il peut se réengager à la vague suivante, tant qu'il reste des hommes libres.
-- Sans Twitch : une liste de noms collée ou tapée à la main donne le même effet.
+- Sans Twitch : une liste de noms collée ou tapée à la main donne le même effet ; ces noms-là se réengagent seuls à la vague suivante.
 - Les noms ne sont ni enregistrés ni envoyés nulle part. Le joueur peut retirer un nom et tout masquer d'une touche.
 
 ## 6. Exploits (progression entre les parties)
@@ -157,9 +157,9 @@ exploits débloqués, records, et la **stèle** : le nom des 300, avec la vague 
 1. 300 vivants au départ, roi compris ; le compte ne remonte jamais.
 2. Partie finie si et seulement si le compte est 0.
 3. Roi mort avec des survivants : nouveau roi en 2 s.
-4. La phalange immobile sans aucune action du joueur meurt avant la vague 12. Sur 12 parties ou plus, faveurs initiales :
-   fin médiane du bot moyen aux vagues 12 à 16, du bot adroit aux vagues 14 à 20. Vivants médians du bot moyen :
-   environ 290 à la vague 3, 270 à la 5, 200 à la 8, 110 à la 11.
+4. La phalange immobile sans aucune action du joueur meurt avant la vague 8. Sur 8 parties ou plus, faveurs initiales :
+   fin médiane du bot moyen aux vagues 13 à 17, du bot adroit (qui suit un dieu) aux vagues 18 à 23.
+   Vivants médians du bot moyen : environ 290 à la vague 3, 265 à la 5, 180 à la 8, 120 à la 11.
 5. Tortue contre archers : au moins 3 fois moins de pertes que l'assaut immobile.
 6. Un pas de simulation à 300 + 420 combattants tient en moins de 10 ms en moyenne.
 7. Chaque exploit est réalisable et débloque quelque chose qui existe.

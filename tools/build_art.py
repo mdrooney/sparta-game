@@ -10,7 +10,7 @@ import random
 import sys
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent / "art/pixellab"
 RAW, OUT = ROOT / "raw", ROOT / "out"
@@ -70,6 +70,113 @@ def king():
                 under.putpixel((45 + i, 3 + j), c)
     under.alpha_composite(big)
     return under
+
+# Armes du roi dessinées en vecteurs puis ramenées à la grille : même main, même corps, seule l'arme change.
+# Repère de l'arme : u le long de l'axe (0 = la main), v en travers. Chaque forme : (couleur, polygone ou disque).
+def leaf(pts):
+    return pts + [(u, -v) for u, v in reversed(pts)]
+
+
+WEAPONS = {
+    "sword": [("#8a5a34", leaf([(-4, 1), (1, 1)])), ("#e6c27a", leaf([(-6, 1.6), (-4, 1.6)])), ("#e6c27a", leaf([(1, 3.2), (3, 3.2)])),
+              ("#7f909b", leaf([(3, 1.4), (8, 1.7), (14, 2.7), (18, 2), (22, .2)])), ("#dfe8ec", [(3, -1.4), (8, -1.7), (14, -2.7), (18, -2), (22, -.2), (21, .1), (3, .1)])],
+    "club": [("#6b4526", leaf([(-5, 1.3), (4, 1.5), (9, 2.6), (14, 4), (20, 4.6), (24, 3.6), (26, 1.4)])),
+             ("#9a6a3c", [(-5, -1.3), (4, -1.5), (9, -2.6), (14, -4), (20, -4.6), (24, -3.6), (25, -1.6), (18, -1), (4, -.3)]),
+             ("#c48c52", [(12, -3), (17, -3.9), (21, -3.5), (20, -2.2), (13, -1.9)]),
+             ("#3d2515", (13, .8, 1)), ("#3d2515", (20, 1.9, 1.1)), ("#3d2515", (23, -1, .8)),
+             ("#e6c27a", leaf([(8, 2.4), (10, 2.9)])), ("#b98a3e", leaf([(-6, 1.9), (-4.4, 1.9)]))],
+    "disc": [("#8a5f28", (5, 0, 6.6)), ("#d9cfa8", (5, 0, 5.6)), ("#a9703c", (5, 0, 4.4)), ("#e6c27a", (5, 0, 2.5)), ("#8a5f28", (5, 0, 1.3))],
+}
+
+
+def weapon(name, at, angle, size, flip=1):
+    """Arme tournée de `angle` degrés (0 = vers la droite, 90 = vers le haut), main en `at`, contour noir d'un pixel."""
+    n = 6
+    yy, xx = np.mgrid[0:size[1] * n, 0:size[0] * n]
+    xx, yy = (xx + .5) / n - at[0] - .5, at[1] + .5 - (yy + .5) / n
+    c, s = np.cos(np.radians(angle)), np.sin(np.radians(angle))
+    u, v = xx * c + yy * s, (xx * s - yy * c) * flip
+    ids = np.zeros(u.shape, int)
+    shapes = WEAPONS[name]
+    for k, (_, g) in enumerate(shapes, 1):
+        if isinstance(g, tuple):
+            ids[(u - g[0]) ** 2 + (v - g[1]) ** 2 <= g[2] ** 2] = k
+        else:
+            m = np.zeros(u.shape, bool)
+            for (u0, v0), (u1, v1) in zip(g, g[1:] + g[:1]):
+                if v0 != v1:
+                    m ^= ((v0 > v) != (v1 > v)) & (u < (u1 - u0) * (v - v0) / (v1 - v0) + u0)
+            ids[m] = k
+    return ink(votes(ids, [c for c, _ in shapes], n))
+
+
+def votes(ids, colors, n):
+    """Chaque pixel prend la couleur majoritaire de ses n×n sous-pixels, ou rien."""
+    h, w = ids.shape[0] // n, ids.shape[1] // n
+    b = ids.reshape(h, n, w, n).swapaxes(1, 2).reshape(h, w, -1)
+    count = np.stack([(b == k).sum(-1) for k in range(len(colors) + 1)], -1)
+    on = count[..., 0] < n * n * .5
+    out = np.zeros((h, w, 4), np.uint8)
+    out[on] = np.array([rgb(c) for c in colors], np.uint8)[count[..., 1:].argmax(-1)[on]]
+    return out
+
+
+def ink(a, color="#050404"):
+    on = a[..., 3] > 0
+    p = np.pad(on, 1)
+    near = p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]
+    a[near & ~on] = rgb(color)
+    return Image.fromarray(a)
+
+
+def bow(at, size, pull=0., lean=0., arrow=False, h=17):
+    """Arc doré à double courbure, corde tirée de `pull` pixels vers la gauche, tourné de `lean` degrés vers le haut."""
+    n = 6
+    yy, xx = np.mgrid[0:size[1] * n, 0:size[0] * n]
+    xx, yy = (xx + .5) / n - at[0] - .5, at[1] + .5 - (yy + .5) / n
+    c, s = np.cos(np.radians(lean)), np.sin(np.radians(lean))
+    u, v = xx * c + yy * s, -xx * s + yy * c
+    t = np.clip(np.abs(v) / h, 0, 1)
+    bend = -(3 + pull * .35) * t ** 2 * 1.9 + 3.2 * np.maximum(t - .78, 0) * 6
+    wide = 1.7 - .8 * t
+    ids = np.zeros(u.shape, int)
+    inside = np.abs(v) <= h
+    ids[inside & (np.abs(u - bend) < wide)] = 1
+    ids[inside & (u - bend < -.1) & (u - bend > -wide)] = 2
+    ids[np.abs(v) < 2.4] = np.where(np.abs(u[np.abs(v) < 2.4]) < 1.9, 3, 0)
+    wood = ink(votes(ids, ["#b98a3e", "#f6d47d", "#8f1d1d"], n))
+    tip = -(3 + pull * .35) * 1.9 + 3.2 * .22 * 6
+    string = np.abs(u - (tip - pull * (1 - np.abs(v) / h))) < .5
+    line = votes((string & (np.abs(v) < h - 1)).astype(int), ["#f3e9d2"], n)
+    if arrow:
+        nock = tip - pull
+        g = np.zeros(u.shape, int)
+        g[(np.abs(v) < .55) & (u > nock) & (u < nock + 20)] = 1
+        g[(u >= nock + 19) & (u < nock + 24) & (np.abs(v) < (nock + 24 - u) * .55)] = 2
+        g[(np.abs(v) < 1.6) & (u > nock) & (u < nock + 3)] = 3
+        shaft = ink(votes(g, ["#a9703c", "#dfe8ec", "#c23a2b"], n))
+    out = Image.fromarray(line)
+    out.alpha_composite(wood)
+    if arrow:
+        out.alpha_composite(shaft)
+    return out
+
+
+KING_AT = (30, 20)          # coin de king_v2 dans la grande toile des armes
+KING_SIZE = (116, 76)
+
+
+def king_with(name):
+    im = load("king_v2")
+    size = KING_SIZE
+    if name == "spear":
+        big = Image.new("RGBA", size, (0, 0, 0, 0))
+        big.paste(king(), (KING_AT[0] - 10, KING_AT[1] - 7))
+        return big
+    held = {"sword": lambda: weapon("sword", (66, 42), 68, size), "club": lambda: weapon("club", (66, 43), 66, size),
+            "disc": lambda: weapon("disc", (67, 38), 62, size), "bow": lambda: bow((71, 42), size)}[name]()
+    held.alpha_composite(im, KING_AT)
+    return held
 
 
 def enemy(name, size, dx=0, extra=None):
@@ -132,7 +239,7 @@ def elephant():
 
 
 STARTS = {
-    "hoplite": hoplite, "king": king, "cyclops": cyclops,
+    "hoplite": hoplite, "king": king, **{"king_" + n: (lambda n=n: king_with(n)) for n in ("spear", "sword", "club", "disc", "bow")}, "cyclops": cyclops,
     "levy": lambda: enemy("levy_raw", (64, 48)),
     "archer": lambda: enemy("archer_raw", (64, 48), extra=verdigris),
     "mask": lambda: enemy("mask_raw", (72, 52)),
@@ -158,6 +265,8 @@ HOP = {"walk": ("walk", (0, 0), range(0, 8), 11), "attack": ("attack", (0, 0), [
 BIG = {"walk": ("walk2", (0, 0), range(0, 8), 9), "attack": ("attack", (0, 0), range(1, 9), 12, 4),
        "death": ("death", (0, 0), [1, 3, 4, 5, 6, 8], 9)}
 W2 = (2, 4)
+KING_FOOT = (KING_AT[0] + 22, KING_AT[1] + 46)
+ARMED = {"walk": ("walk", (0, 0), range(0, 8), 11), "death": ("death", (0, 0), [1, 3, 4, 5, 6, 8], 10)}
 CHARS = {
     # nom : (point au sol dans l'image de départ, animations)
     "hoplite": ((29, 45), HOP),
@@ -165,7 +274,11 @@ CHARS = {
     "hoplite_c": ((29, 45), HOP),
     "hoplite_d": ((29, 45), HOP),
     "king": ((32, 53), {"walk": ("walk", (0, 0), range(0, 8), 11), "attack": ("attack2", W2, [1, 2, 3, 5, 6, 7], 14, 3),
-                        "death": ("death2", W2, [1, 3, 4, 5, 6, 8], 10)}),
+                        "death": ("death2", W2, [1, 3, 4, 5, 6, 8], 10), "heavy": ("heavy", (20, 13), [1, 3, 4, 5, 6, 7], 12, 2)}),
+    "king_sword": (KING_FOOT, {**ARMED, "attack": ("attack", (0, 0), [1, 2, 4, 5, 6, 7], 14, 2), "heavy": ("heavy", (0, 0), range(1, 8), 14, 1)}),
+    "king_club": (KING_FOOT, {**ARMED, "attack": ("attack", (0, 0), [1, 3, 4, 5, 7, 8], 14, 2), "heavy": ("heavy", (0, 0), [1, 3, 4, 5, 6, 8], 12, 2)}),
+    "king_disc": (KING_FOOT, {**ARMED, "attack": ("attack", (0, 0), [1, 2, 4, 5, 6, 7], 14, 3), "heavy": ("heavy", (0, 0), [1, 3, 5, 6, 7, 8], 12, 3)}),
+    "king_bow": (KING_FOOT, {**ARMED, "attack": ("attack", (0, 0), [1, 3, 5, 6, 7, 8], 14, 4), "heavy": ("heavy", (0, 0), [1, 3, 5, 6, 7, 8], 12, 4)}),
     "levy": ((31, 44), {**HOP, "attack": ("attack", (0, 0), [2, 3, 4, 5, 6, 7], 14, 2)}),
     "archer": ((29, 44), {**HOP, "walk": ("walk", (0, 0), range(2, 8), 10), "attack": ("attack", (0, 0), [1, 2, 4, 6, 7, 8], 12, 4),
                           "death": ("death", (0, 0), [3, 4, 5, 6, 8], 10)}),
@@ -217,14 +330,52 @@ def red_part(raw, part):
     return ((c[:, 0] > 120) & (c[:, 0] > 2.2 * c[:, 1])).mean() > .4
 
 
+def retouch(name, anim, i, a):
+    """Retouches du roi armé : traînées effacées, flèches redessinées pointe en avant, projectile déjà parti retiré (le jeu dessine le sien)."""
+    y, x = np.mgrid[0:a.shape[0], 0:a.shape[1]]
+    r, g, b = (a[..., k].astype(int) for k in range(3))
+    red = (a[..., 3] > 0) & (r > 110) & (r > 2 * g)
+    if (name, anim) == ("king_club", "heavy") and i in (4, 5):
+        a[(x >= 69) & (y < 57) & ~red & (a[..., :3].sum(-1) > 60)] = 0
+    elif (name, anim, i) == ("king_disc", "heavy", 6):
+        a[x >= 74] = 0
+    elif name == "king_bow" and anim == "attack":
+        a[red & (x >= 76) & (a[..., 0] > 200)] = rgb("#dfe8ec")
+        a[red & (x >= 76) & (a[..., 0] <= 200)] = rgb("#7f909b")
+    elif name == "king_bow" and anim == "heavy" and i <= 6:
+        gold = (a[..., 3] > 0) & (r > 170) & (g > 130) & (b > 60) & (x > 50) & (y < 34)
+        ty = gold.nonzero()[0].min()
+        tx = gold[ty].nonzero()[0].min()                            # pointe haute de l'arc
+        out = ((x - tx) * 30 - (y - ty) * 16) / 34
+        a[out > 5] = 0
+        n, ids = 6, np.zeros((a.shape[0] * 6, a.shape[1] * 6), int)
+        yy, xx = np.mgrid[0:ids.shape[0], 0:ids.shape[1]]
+        xx, yy = (xx + .5) / n - tx - 2, ty + 19 - (yy + .5) / n
+        under = Image.new("RGBA", (a.shape[1], a.shape[0]), (0, 0, 0, 0))
+        for deg in (-4, 12, 28, 44, 60):
+            c, s = np.cos(np.radians(deg)), np.sin(np.radians(deg))
+            u, v = xx * c + yy * s, np.abs(-xx * s + yy * c)
+            k = np.where((v < .6) & (u > 10) & (u < 27), 1, 0)
+            k[(u >= 26) & (u < 32) & (v < (32 - u) * .45)] = 2
+            under.alpha_composite(ink(votes(k, ["#a9703c", "#dfe8ec"], n)))
+        under.alpha_composite(Image.fromarray(a))
+        a = np.asarray(under).copy()
+    return a
+
+
 def frame(name, anim, seq, i, pal):
     raw = np.asarray(Image.open(RAW / f"{name}_{seq}_{i:02d}.png").convert("RGBA"))
     out = snap(Image.fromarray(raw), pal)
+    if name.startswith("king_"):
+        out = retouch(name, anim, i, out)
     parts = pieces(out[..., 3] > 0)
     for k, part in enumerate(parts[1:], 1):
         drop = len(part) < 5 or red_part(raw, part)                       # poussières, sang
         drop |= name == "archer" and anim == "attack"                     # flèche en vol : le jeu dessine la sienne
         drop |= name == "alchemist" and anim == "attack" and i >= 7       # pot lancé : idem
+        drop |= name in ("king_disc", "king_bow") and anim in ("attack", "heavy") and i >= 5 and len(part) < 90
+        drop |= name in ("king_club", "king_sword") and anim in ("attack", "heavy") and len(part) < 40
+        drop |= name == "king_disc" and anim == "death" and len(part) < 20
         drop |= name in ("hoplite_b", "hoplite_d") and anim == "death"    # lance qui flotte puis disparaît
         if drop:
             for y, x in part:
@@ -317,7 +468,10 @@ def tower(im, anim="idle", i=0):
     return Image.fromarray(a)
 
 
-def sheet(name, anchor, anims):
+KING_BOX = {}
+
+
+def rows_of(name, anims):
     start = Image.open(RAW / (f"{name}_raw.png" if name.startswith("hoplite_") else f"{name}_start.png")).convert("RGBA")
     a = np.asarray(start)
     pal = np.unique(a[a[..., 3] >= 128][:, :3], axis=0).astype(int)
@@ -329,6 +483,26 @@ def sheet(name, anchor, anims):
         else:
             ims, fps, hit = [(frame(name, anim, d[0], i, pal), d[1]) for i in d[2]], d[3], d[4] if len(d) > 4 else None
         rows[anim] = (ims, fps, hit)
+    return rows
+
+
+def king_box():
+    """Cadre commun aux cinq rois, mesuré depuis l'ancre : changer d'arme ne déplace ni ne redimensionne rien."""
+    if not KING_BOX:
+        box = [999, 999, -999, -999]
+        for n, (anchor, anims) in CHARS.items():
+            if n.startswith("king"):
+                for ims, _, _ in rows_of(n, anims).values():
+                    for im, (dx, dy) in ims:
+                        b = im.getbbox()
+                        box = [min(box[0], b[0] - dx - anchor[0]), min(box[1], b[1] - dy - anchor[1]),
+                               max(box[2], b[2] - dx - anchor[0]), max(box[3], b[3] - dy - anchor[1])]
+        KING_BOX["box"] = box
+    return KING_BOX["box"]
+
+
+def sheet(name, anchor, anims):
+    rows = rows_of(name, anims)
     box = [999, 999, -999, -999]
     for ims, _, _ in rows.values():
         for im, (dx, dy) in ims:
@@ -337,6 +511,9 @@ def sheet(name, anchor, anims):
     if name.startswith("hoplite"):
         assert box[0] >= FAMILY[0] and box[1] >= FAMILY[1] and box[2] <= FAMILY[2] and box[3] <= FAMILY[3], box
         box = FAMILY
+    if name.startswith("king"):
+        k = king_box()
+        box = [k[0] + anchor[0], k[1] + anchor[1], k[2] + anchor[0], k[3] + anchor[1]]
     x0, y0 = box[0] - 1, box[1] - 1
     w, h = (box[2] - x0 + 2) // 2 * 2, (box[3] - y0 + 2) // 2 * 2
     out = Image.new("RGBA", (w * max(len(r[0]) for r in rows.values()), h * len(rows)), (0, 0, 0, 0))
@@ -495,13 +672,33 @@ def props():
 
 ICONS = ("spear sword club disc bow shield armor javelin king wall stakes oil wine rage aegis zeus bundle phalanx assault tortoise line "
          "javelins warcry bronze wood corpses ares_edge athena_guard hera_blood heracles_arm hermes_step asclepius quiver merchant fury "
-         "gravedigger relief thorns last_stand zeus_spear vampire carapace critical fire_javelins favor masonry echo").split()
+         "gravedigger relief thorns last_stand zeus_spear vampire carapace critical fire_javelins favor masonry echo "
+         # ajoutées à la fin : l'ordre des premières ne change jamais
+         "static finisher power_haste ignite ballistics wall_blast martyr wall_dps last_breath tyche interest shield_regen lifesteal "
+         "assault_damage shield_bash spear_throw leap royal_guard whirlwind banner heavy riposte banish reroll viewers veteran laurel").split()
+
+
+def bash(im):
+    """Coup de bouclier : le bouclier brut, décalé, avec ses éclats d'impact du côté de l'ennemi."""
+    out = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    d = ImageDraw.Draw(out)
+    for big, c in ((1, "#050404"), (0, "#fff3d8")):
+        for k, (x, y, tx, ty) in enumerate(((25, 7, 30, 1), (27, 16, 31, 16), (25, 25, 30, 31))):
+            nx, ny = ((-2, -2), (0, -2), (2, -2))[k]
+            d.polygon([(x + nx * (1 + big), y + ny * (1 + big)), (tx, ty), (x - nx * (1 + big), y - ny * (1 + big))], rgb(c))
+    out.alpha_composite(im.crop((5, 0, 32, 32)))
+    return out
 
 
 def icons():
     out = Image.new("RGBA", (8 * 32, -(-len(ICONS) // 8) * 32), (0, 0, 0, 0))
     for k, n in enumerate(ICONS):
-        out.paste(Image.open(RAW / "icons" / (n + ".png")), (k % 8 * 32, k // 8 * 32))
+        im = Image.open(RAW / "icons" / (n + ".png")).convert("RGBA")
+        if n == "viewers":                                    # bulle de texte nette : trois points
+            ImageDraw.Draw(im).rectangle((25, 2, 29, 6), rgb("#ffffff"))
+            for x in (25, 27, 29):
+                ImageDraw.Draw(im).rectangle((x, 4, x, 5), rgb("#050404"))
+        out.paste(bash(im) if n == "shield_bash" else im, (k % 8 * 32, k // 8 * 32))
     out.save(OUT / "icons.png")
     return {"file": "icons.png", "size": 32, "columns": 8, "names": ICONS}
 
