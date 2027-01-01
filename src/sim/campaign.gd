@@ -34,6 +34,7 @@ var new_unlocks: Array[Dictionary] = []  ## file à annoncer ; l'interface la vi
 
 var _bronze_seen := 0.0
 var _kills_before := 0.0
+var _king_kills_before := 0.0
 var _totals_seen := {}
 var _finished := false
 
@@ -73,18 +74,21 @@ func start_wave() -> void:
 		return
 	wave += 1
 	_kills_before = sim.stats.get("kills", 0.0)
+	_king_kills_before = sim.stats.get("king_kills", 0.0)
 	_raise_free_walls(int(sim.mod("free_walls_each")) + (int(sim.mod("free_walls")) if sim.is_boss_wave(wave) else 0))
 	sim.start_wave(wave)
 	phase = Phase.BATTLE
 
 
-## Murs offerts : là où il reste de la place devant la ligne.
+## Murs offerts, rangée par rangée devant la ligne.
 func _raise_free_walls(n: int) -> void:
-	for ahead: float in [3.0, 6.0, 9.0]:
+	for row in range(1, 20):
 		for y: float in [4.0, 20.0, 12.0]:
-			if n > 0 and spot_free("wall", sim.line_x + ahead, y):
-				sim.add_build("wall", sim.line_x + ahead, y, 0.0, true)
+			if n > 0 and spot_free("wall", sim.line_x + 3.0 * row, y):
+				sim.add_build("wall", sim.line_x + 3.0 * row, y, 0.0, true)
 				n -= 1
+	# Plus de place : les corps prévus restent disponibles.
+	sim.corpses += n * float(data.bal.builds.wall.corpses)
 
 
 func _win_wave() -> void:
@@ -98,7 +102,7 @@ func _win_wave() -> void:
 	sim.end_wave()
 	var wood_gain: float = c.wood_base + c.wood_per_wave * wave
 	wood += wood_gain
-	var heal: float = minf(c.free_heal + sim.mod("free_heal"), 1.0)
+	var heal: float = minf(c.free_heal + sim.soft("free_heal"), 1.0)
 	var healed := 0.0
 	var repaired := 0.0
 	for i in BattleSim.FOE:
@@ -109,9 +113,9 @@ func _win_wave() -> void:
 			var s: float = maxf(sim.shield_max() - sim.shield[i], 0.0) * float(c.free_repair)
 			sim.shield[i] += s
 			repaired += s
-	var interest: float = minf(bronze * sim.mod("interest"), float(c.interest_cap) * int(boons.get("interest", 0)))
+	var interest: float = minf(bronze * sim.mod("interest"), sim.mod("interest_cap"))
 	bronze += interest
-	report = {"podium": champions, "king_kills": sim.wave_kills(sim.king), "interest": interest, "wave": wave, "losses": sim.wave_losses, "kills": int(kills), "wood": wood_gain, "healed": healed, "repaired": repaired}
+	report = {"podium": champions, "king_kills": int(sim.stats.get("king_kills", 0.0) - _king_kills_before), "interest": interest, "wave": wave, "losses": sim.wave_losses, "kills": int(kills), "wood": wood_gain, "healed": healed, "repaired": repaired}
 	_check_quests()
 	profile.save() # une fermeture brutale ne perd que la vague en cours
 	picks_left = 1 + int(sim.mod("extra_pick"))
@@ -141,11 +145,11 @@ func _crown_champion() -> Array[Dictionary]:
 	return out
 
 
-## Homme (roi compris) qui a le plus tué dans la partie.
+## Homme qui a le plus tué dans la partie, rois exclus : eux ont leur propre ligne.
 func best_soldier() -> int:
-	var best := 0
+	var best := -1
 	for i in BattleSim.FOE:
-		if sim.kills[i] > sim.kills[best]:
+		if not sim.throne.has(i) and (best < 0 or sim.kills[i] > sim.kills[best]):
 			best = i
 	return best
 
@@ -285,7 +289,7 @@ func banish(id: String) -> bool:
 	return true
 
 
-## Ne rien prendre : un peu de bronze à la place.
+## Ne rien prendre : un peu de bronze à la place. Un second choix dû reste dû.
 func skip_offer() -> bool:
 	if phase != Phase.BOON:
 		return false
@@ -335,7 +339,6 @@ func _picked(at: int) -> void:
 	var was_power := offer_kind == "power"
 	offer_kind = "boon"
 	picks_left -= 1
-	rerolls = 0
 	if picks_left > 0 and not was_power and at >= 0:
 		# Deuxième faveur : on choisit parmi les cartes restantes.
 		offer.remove_at(at)
@@ -343,7 +346,7 @@ func _picked(at: int) -> void:
 			offer_rarity.remove_at(at)
 		if not offer.is_empty():
 			return
-	if picks_left > 0 and was_power:
+	if picks_left > 0:
 		_next_offer()
 		return
 	offer.clear()
@@ -380,15 +383,21 @@ func boon_value(id: String, key: String, rarity: int) -> float:
 	return float(v[rarity]) if v is Array else float(v) * float(data.content.rarities[rarity].mul)
 
 
+## Ce que la carte ajoute vraiment, rendement décroissant compris.
+func boon_gain(id: String, key: String, rarity: int) -> float:
+	var have := sim.mod(key)
+	return BattleSim.curved(key, have + boon_value(id, key, rarity)) - BattleSim.curved(key, have)
+
+
 ## Texte de la carte, chiffres compris.
 func boon_text(id: String, rarity: int) -> String:
-	return _fill(id, func(key: String) -> float: return boon_value(id, key, rarity))
+	return _fill(id, func(key: String) -> float: return boon_gain(id, key, rarity))
 
 
 ## Texte du cumul actuel.
 func boon_total_text(id: String) -> String:
 	var sums: Dictionary = boon_totals.get(id, {})
-	return _fill(id, func(key: String) -> float: return sums.get(key, 0.0))
+	return _fill(id, func(key: String) -> float: return BattleSim.curved(key, sums.get(key, 0.0)))
 
 
 func _fill(id: String, value: Callable) -> String:
@@ -400,8 +409,10 @@ func _fill(id: String, value: Callable) -> String:
 
 
 static func _number(v: float) -> String:
-	var s := "%.1f" % v if absf(v) < 10.0 else "%.0f" % v
-	return s.trim_suffix(".0").replace(".", ",")
+	var s := "%.2f" % v if absf(v) < 1.0 else "%.1f" % v if absf(v) < 10.0 else "%.0f" % v
+	if s.contains("."):
+		s = s.rstrip("0").trim_suffix(".")
+	return s.replace(".", ",")
 
 
 func _add_mod(key: String, value: float) -> void:
@@ -409,7 +420,7 @@ func _add_mod(key: String, value: float) -> void:
 	sim.mods[key] = sim.mod(key) + value
 	if key == "ally_hp" or key == "ally_hp_upgrade" or key == "king_damage_upgrade":
 		_refresh_hp()
-	if key.begins_with("ally_block"):
+	if key == "shield_hp" or key == "ally_block_upgrade":
 		for i in BattleSim.FOE:
 			if sim.alive[i]:
 				sim.shield[i] += sim.shield_max() - old_shield

@@ -41,7 +41,7 @@ Le roi est l'un des 300. Il se bat, ses hommes à moins de 6 u frappent 20 % plu
 - **Armes** : lance (départ), glaive, massue, disque, arc. Les quatre dernières se débloquent. Frappe chargée : lance = fente
   qui traverse, glaive = tour complet, massue = séisme qui étourdit, disque = douze ricochets, arc = éventail de cinq traits.
 - **Pouvoirs** : deux emplacements, chacun avec son temps de recharge. On en choisit un après la vague 1, un après la vague 4,
-  puis aux vagues 9, 14, 19… on améliore ou on échange. Coup de bouclier (cône qui étourdit), Lance de Léonidas (trait qui
+  puis aux vagues 9, 14, 19… on améliore ou on échange. Coup de bouclier (cône qui étourdit), Lance du roi (trait qui
   perce tout le défilé), Bond (saut et onde de choc), Garde royale (les hommes autour frappent ×2 et se soignent), Tourbillon
   (le roi tournoie en marchant), Étendard (zone où la troupe bloque mieux et récupère).
 
@@ -109,11 +109,11 @@ Barrer deux tiers du défilé crée donc un goulet. Un boss ne contourne pas : i
 - **Rareté** tirée pour chaque carte : Commune (×1), Rare (×1,6), Épique (×2,4), Divine (×4). La **chance** monte avec les vagues,
   après une vague sans perte et avec les faveurs d'Hermès. Une vague de boss garantit au moins une carte Rare.
 - **Tout se cumule, sans limite de nombre.** Les effets qui casseraient le jeu ont un rendement décroissant (blocage, critique,
-  vitesse, recharge), jamais un mur invisible : le texte donne toujours la valeur ajoutée.
-- **Six dieux.** Chaque faveur appartient à un dieu et vaut 1 point (Épique 2, Divine 3). À **3, 6 et 10 points**, un **serment**
+  vitesse, soin gratuit, rayon des javelots) : la carte affiche toujours ce qu'elle ajoute vraiment, cumul compris.
+- **Six dieux.** Chaque faveur appartient à un dieu et vaut 1 point (Épique 2, Divine 3). À **3, 5 et 8 points**, un **serment**
   s'active et change la façon de jouer :
 
-| Dieu | Style | 3 | 6 | 10 |
+| Dieu | Style | 3 | 5 | 8 |
 |---|---|---|---|---|
 | Arès | l'assaut | l'assaut bloque mieux | critiques et Fureur | pendant Alala, −60 % de dégâts reçus |
 | Athéna | la muraille | boucliers hérissés | boucliers qui se réparent en combat | la tortue frappe |
@@ -128,8 +128,8 @@ Barrer deux tiers du défilé crée donc un goulet. Un boss ne contourne pas : i
 ## 5 ter. Vétérans et champion de la vague
 
 - Les ennemis tués par chaque homme sont comptés. À 5, 15 et 40 tués, il gagne un **galon** : +12 % de dégâts et de vie chacun.
-- **À la fin de chaque vague, un podium montre les trois meilleurs tueurs**, avec leur nom, roi exclu et cité à part ; le meilleur survivant reçoit une couronne
-  de laurier, visible au combat, qui vaut un galon de plus. La fin de partie montre le meilleur des 300.
+- **À la fin de chaque vague, un podium montre les trois meilleurs tueurs**, avec leur nom, rois exclus et cités à part ; le meilleur survivant reçoit une couronne
+  de laurier, visible au combat, qui vaut un galon de plus. La fin de partie montre le meilleur des 300, rois exclus.
 
 ## 5 quater. Mode spectateurs
 

@@ -123,7 +123,7 @@ func _place(k: int, e: Dictionary, k_in: float) -> void:
 	var zone := Rect2(at + Vector2(d.text[0], d.text[1]) * ZOOM, Vector2(d.text[2], d.text[3]) * ZOOM)
 	var x := zone.get_center().x
 	var w: Array = WORDS[k]
-	var name_ := UiKit.man(campaign.data, e.id)
+	var name_ := UiKit.shorten(UiKit.names, UiKit.man(campaign.data, e.id), zone.size.x - 20.0, 20)
 	UiKit.text(self, UiKit.names, name_, Vector2(x, zone.position.y + w[0][1]), UiKit.fit_size(UiKit.names, name_, zone.size.x - 20.0, w[0][0], 20), UiKit.GOLD if k == 0 else UiKit.CREAM, HORIZONTAL_ALIGNMENT_CENTER, 0)
 	var shown := roundi(float(e.kills) * _ease((age - float(PLACES[k].at) - 0.1) / 0.5))
 	var big: int = w[1][0]

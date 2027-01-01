@@ -92,14 +92,14 @@ func _tiles(record: bool, unsaved: bool) -> void:
 	_best()
 
 
-## Le meilleur des trois cents, le roi mis à part s'il en est un autre : portrait, nom, tués.
+## Le meilleur des trois cents, rois exclus : portrait, nom, tués.
 func _best() -> void:
 	var i := campaign.best_soldier()
 	var p := UiKit.panel(_box, Rect2(940, 148, 340, 132), "order_active")
 	p.draw.connect(func() -> void:
-		UiKit.fit(p, UiKit.likeness(i, i == campaign.sim.king, campaign.sim.weapon), Rect2(10, 12, 84, 108))
+		UiKit.fit(p, UiKit.likeness(i), Rect2(10, 12, 84, 108))
 		UiKit.text(p, UiKit.bold, "Meilleur des trois cents", Vector2(104, 34), 18, UiKit.DIM, HORIZONTAL_ALIGNMENT_LEFT, 0)
-		var n := UiKit.man(campaign.data, i)
+		var n := UiKit.shorten(UiKit.names, UiKit.man(campaign.data, i), 222.0, 13)
 		UiKit.text(p, UiKit.names, n, Vector2(104, 68), UiKit.fit_size(UiKit.names, n, 222.0, 26, 13), UiKit.GOLD, HORIZONTAL_ALIGNMENT_LEFT, 0)
 		UiKit.text(p, UiKit.black, UiKit.plural(campaign.sim.kills[i], "tué", "tués"), Vector2(104, 104), 26, UiKit.CREAM, HORIZONTAL_ALIGNMENT_LEFT, 0))
 
@@ -241,7 +241,8 @@ func _draw_names() -> void:
 		var viewer := UiKit.is_viewer(r.id)
 		if viewer:
 			UiKit.diamond(_stele, Vector2(16, y - 7), 6.0, UiKit.GOLD)
-		UiKit.text(_stele, UiKit.names if viewer else UiKit.black if r.king else UiKit.bold, UiKit.man(campaign.data, r.id), Vector2(30 if viewer else 12, y), 22, UiKit.GOLD if r.king else UiKit.CREAM, HORIZONTAL_ALIGNMENT_LEFT, 0)
+		var font: Font = UiKit.names if viewer else UiKit.black if r.king else UiKit.bold
+		UiKit.text(_stele, font, UiKit.shorten(font, UiKit.man(campaign.data, r.id), 320.0, 22), Vector2(30 if viewer else 12, y), 22, UiKit.GOLD if r.king else UiKit.CREAM, HORIZONTAL_ALIGNMENT_LEFT, 0)
 		UiKit.text(_stele, UiKit.bold, ("roi, " if r.king else "") + ("vague %d" % r.wave if r.wave > 0 else "debout"), Vector2(484, y), 19, UiKit.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 0)
 
 

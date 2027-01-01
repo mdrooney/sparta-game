@@ -21,12 +21,12 @@
   {"id": "divine", "name": "Divine", "mul": 4.0, "points": 3, "weight": 2, "levels": 4}
  ],
  "gods": {
-  "ares": {"name": "Arès", "style": "L'assaut", "oaths": [{"at": 3, "desc": "En assaut, la troupe bloque 15 % de coups en plus.", "mods": {"assault_block": 0.15}}, {"at": 6, "desc": "+10 % de coups triples, Fureur 50 % plus rapide.", "mods": {"crit": 0.1, "fury": 0.5}}, {"at": 10, "desc": "Pendant « Alala ! », la troupe subit 60 % de dégâts en moins.", "mods": {"warcry_armor": 0.6}}]},
-  "athena": {"name": "Athéna", "style": "La muraille", "oaths": [{"at": 3, "desc": "Un coup bloqué blesse l'attaquant (10 dégâts).", "mods": {"thorns": 10}}, {"at": 6, "desc": "Les boucliers récupèrent 3 points par seconde en combat.", "mods": {"shield_regen": 3}}, {"at": 10, "desc": "La tortue frappe, à 60 % de ses dégâts.", "mods": {"tortoise_strike": 0.6}}]},
-  "zeus": {"name": "Zeus", "style": "Le roi", "oaths": [{"at": 3, "desc": "Les pouvoirs se rechargent 25 % plus vite.", "mods": {"power_haste": 0.25}}, {"at": 6, "desc": "Chaque coup de grâce foudroie deux ennemis.", "mods": {"finisher_bolt": 2}}, {"at": 10, "desc": "Un pouvoir sur trois se recharge aussitôt.", "mods": {"double_power": 0.33}}]},
-  "hephaestus": {"name": "Héphaïstos", "style": "Le feu", "oaths": [{"at": 3, "desc": "6 % des coups de la troupe enflamment.", "mods": {"ignite": 0.05}}, {"at": 6, "desc": "Une volée de javelots revient toutes les 20 s.", "mods": {"javelin_regen": 1}}, {"at": 10, "desc": "Un ennemi en flammes qui meurt enflamme ses voisins.", "mods": {"burn_spread": 1}}]},
-  "hades": {"name": "Hadès", "style": "Les morts", "oaths": [{"at": 3, "desc": "+50 % de corps.", "mods": {"corpses": 0.5}}, {"at": 6, "desc": "Les murs blessent au contact (12 dégâts par seconde).", "mods": {"wall_dps": 12}}, {"at": 10, "desc": "Deux murs offerts au début de chaque vague.", "mods": {"free_walls_each": 2}}]},
-  "hermes": {"name": "Hermès", "style": "La fortune", "oaths": [{"at": 3, "desc": "+25 % de chance.", "mods": {"luck": 0.25}}, {"at": 6, "desc": "Une quatrième carte à chaque choix.", "mods": {"extra_card": 1}}, {"at": 10, "desc": "Deux faveurs par vague.", "mods": {"extra_pick": 1}}]}
+  "ares": {"name": "Arès", "style": "L'assaut", "oaths": [{"at": 3, "desc": "En assaut, la troupe bloque 15 % de coups en plus.", "mods": {"assault_block": 0.15}}, {"at": 5, "desc": "+10 % de coups triples, Fureur 50 % plus rapide.", "mods": {"crit": 0.1, "fury": 0.5}}, {"at": 8, "desc": "Pendant « Alala ! », la troupe subit 60 % de dégâts en moins.", "mods": {"warcry_armor": 0.6}}]},
+  "athena": {"name": "Athéna", "style": "La muraille", "oaths": [{"at": 3, "desc": "Un coup bloqué blesse l'attaquant (10 dégâts).", "mods": {"thorns": 10}}, {"at": 5, "desc": "Les boucliers récupèrent 3 points par seconde en combat.", "mods": {"shield_regen": 3}}, {"at": 8, "desc": "La tortue frappe, à 60 % de ses dégâts.", "mods": {"tortoise_strike": 0.6}}]},
+  "zeus": {"name": "Zeus", "style": "Le roi", "oaths": [{"at": 3, "desc": "Les pouvoirs se rechargent 25 % plus vite.", "mods": {"power_haste": 0.25}}, {"at": 5, "desc": "Chaque coup de grâce foudroie deux ennemis.", "mods": {"finisher_bolt": 2}}, {"at": 8, "desc": "Un pouvoir sur trois se recharge aussitôt.", "mods": {"double_power": 0.33}}]},
+  "hephaestus": {"name": "Héphaïstos", "style": "Le feu", "oaths": [{"at": 3, "desc": "5 % des coups de la troupe enflamment.", "mods": {"ignite": 0.05}}, {"at": 5, "desc": "Une volée de javelots revient toutes les 20 s.", "mods": {"javelin_regen": 1}}, {"at": 8, "desc": "Un ennemi en flammes qui meurt enflamme ses voisins.", "mods": {"burn_spread": 1}}]},
+  "hades": {"name": "Hadès", "style": "Les morts", "oaths": [{"at": 3, "desc": "+50 % de corps.", "mods": {"corpses": 0.5}}, {"at": 5, "desc": "Les murs blessent au contact (12 dégâts par seconde).", "mods": {"wall_dps": 12}}, {"at": 8, "desc": "Deux murs offerts au début de chaque vague.", "mods": {"free_walls_each": 2}}]},
+  "hermes": {"name": "Hermès", "style": "La fortune", "oaths": [{"at": 3, "desc": "+25 % de chance.", "mods": {"luck": 0.25}}, {"at": 5, "desc": "Une quatrième carte à chaque choix.", "mods": {"extra_card": 1}}, {"at": 8, "desc": "Deux faveurs par vague.", "mods": {"extra_pick": 1}}]}
  },
  "boons": {
   "ares_edge": {"name": "Tranchant d'Arès", "god": "ares", "desc": "Hoplites : +{ally_damage%} de dégâts.", "mods": {"ally_damage": 0.12}, "start": true},
@@ -36,13 +36,13 @@
   "echo": {"name": "Écho du défilé", "god": "ares", "desc": "« Alala ! » dure {warcry_time} s de plus et porte {warcry_radius%} plus loin.", "mods": {"warcry_time": 3, "warcry_radius": 0.4}},
   "assault_damage": {"name": "Élan de Niké", "god": "ares", "desc": "En assaut : +{assault_damage%} de dégâts.", "mods": {"assault_damage": 0.18}, "start": true},
   "lifesteal": {"name": "Soif de sang", "god": "ares", "desc": "En assaut, un hoplite qui tue récupère {lifesteal} PV.", "mods": {"lifesteal": 5}},
-  "athena_guard": {"name": "Garde d'Athéna", "god": "athena", "desc": "Hoplites : +{ally_block%} de blocage, boucliers plus solides.", "mods": {"ally_block": 0.04}, "start": true},
-  "hera_blood": {"name": "Sang d'Héra", "god": "athena", "desc": "Hoplites : +{ally_hp%} de vie.", "mods": {"ally_hp": 0.12}, "start": true},
+  "athena_guard": {"name": "Garde d'Athéna", "god": "athena", "desc": "Hoplites : +{ally_block%} de blocage, boucliers {shield_hp%} plus solides.", "mods": {"ally_block": 0.04, "shield_hp": 0.12}, "start": true},
+  "hera_blood": {"name": "Sang d'Héra", "god": "athena", "desc": "Hoplites : +{ally_hp%} de vie, et moitié moins pour le roi.", "mods": {"ally_hp": 0.12}, "start": true},
   "asclepius": {"name": "Baume d'Asclépios", "god": "athena", "desc": "Entre les vagues, {free_heal%} des blessures soignées en plus.", "mods": {"free_heal": 0.18}, "start": true},
-  "relief": {"name": "Relève des rangs", "god": "athena", "desc": "En phalange, le blessé du premier rang passe derrière et récupère {relief} PV par seconde.", "mods": {"relief": 2}},
+  "relief": {"name": "Relève des rangs", "god": "athena", "desc": "En phalange, les blessés passent derrière et récupèrent {relief} PV par seconde.", "mods": {"relief": 2}},
   "thorns": {"name": "Boucliers hérissés", "god": "athena", "desc": "Un coup bloqué blesse l'attaquant ({thorns} dégâts).", "mods": {"thorns": 9}},
   "carapace": {"name": "Carapace", "god": "athena", "desc": "La tortue avance à pleine vitesse et repousse au contact (force {carapace}).", "mods": {"carapace": 1}},
-  "shield_regen": {"name": "Bronze vivant", "god": "athena", "desc": "Les boucliers se réparent en combat : {shield_regen} points par seconde.", "mods": {"shield_regen": 1}, "start": true},
+  "shield_regen": {"name": "Bronze vivant", "god": "athena", "desc": "Les boucliers se réparent en combat : {shield_regen} par seconde.", "mods": {"shield_regen": 1}, "start": true},
   "heracles_arm": {"name": "Bras d'Héraclès", "god": "zeus", "desc": "Roi : +{king_damage%} de dégâts.", "mods": {"king_damage": 0.22}, "start": true},
   "zeus_spear": {"name": "Lance de Zeus", "god": "zeus", "desc": "{king_lightning%} des coups du roi appellent la foudre.", "mods": {"king_lightning": 0.07}},
   "vampire": {"name": "Coupe de Dionysos", "god": "zeus", "desc": "Chaque ennemi tué par le roi soigne les hommes autour ({king_kill_heal} PV).", "mods": {"king_kill_heal": 3}},
@@ -51,9 +51,9 @@
   "power_haste": {"name": "Souffle olympien", "god": "zeus", "desc": "Les pouvoirs se rechargent {power_haste%} plus vite.", "mods": {"power_haste": 0.15}, "start": true},
   "quiver": {"name": "Faisceau de frêne", "god": "hephaestus", "desc": "Volées de javelots par vague : +{volleys}.", "mods": {"volleys": [1, 2, 3, 4]}, "start": true},
   "ballistics": {"name": "Pointes trempées", "god": "hephaestus", "desc": "Javelots : +{javelin_damage%} de dégâts.", "mods": {"javelin_damage": 0.25}, "start": true},
-  "fire_javelins": {"name": "Javelots de feu", "god": "hephaestus", "desc": "Les javelots éclatent à l'impact (rayon +{javelin_blast}).", "mods": {"javelin_blast": [0.9, 1.2, 1.6, 2.4]}},
+  "fire_javelins": {"name": "Javelots de feu", "god": "hephaestus", "desc": "Les javelots éclatent : moitié des dégâts, mais à tous les ennemis autour (rayon +{javelin_blast}).", "mods": {"javelin_blast": [0.9, 1.2, 1.6, 2.4]}},
   "ignite": {"name": "Braises de la forge", "god": "hephaestus", "desc": "Les coups de la troupe ont {ignite%} de chances d'enflammer.", "mods": {"ignite": 0.035}, "start": true},
-  "wall_blast": {"name": "Feu grégeois", "god": "hephaestus", "desc": "Un mur détruit explose ({wall_blast} dégâts autour).", "mods": {"wall_blast": 70}, "start": true},
+  "wall_blast": {"name": "Feu grégeois", "god": "hephaestus", "desc": "Un mur détruit explose ({wall_blast} dégâts autour, et davantage à chaque vague).", "mods": {"wall_blast": 70}, "start": true},
   "gravedigger": {"name": "Fossoyeur", "god": "hades", "desc": "+{corpses%} de corps, et murs {wall_hp%} plus solides.", "mods": {"corpses": 0.3, "wall_hp": 0.25}, "start": true},
   "masonry": {"name": "Autel des morts", "god": "hades", "desc": "Vague de boss : {free_walls} murs offerts au départ.", "mods": {"free_walls": [2, 3, 4, 6]}},
   "martyr": {"name": "Obole de Charon", "god": "hades", "desc": "Chaque homme tombé donne +{martyr%} de dégâts aux survivants.", "mods": {"martyr": 0.0025}, "start": true},
@@ -63,7 +63,7 @@
   "merchant": {"name": "Main de Ploutos", "god": "hermes", "desc": "+{bronze%} de bronze.", "mods": {"bronze": 0.18}, "start": true},
   "favor": {"name": "Corne d'Amalthée", "god": "hermes", "desc": "+{drops%} de bonus au sol.", "mods": {"drops": 0.6}},
   "tyche": {"name": "Sourire de Tyché", "god": "hermes", "desc": "+{luck%} de chance : des faveurs plus rares.", "mods": {"luck": 0.2}, "start": true},
-  "interest": {"name": "Trésor de Corinthe", "god": "hermes", "desc": "Chaque vague gagnée rapporte {interest%} du bronze en caisse (100 au plus par niveau de faveur).", "mods": {"interest": 0.06}, "start": true}
+  "interest": {"name": "Trésor de Corinthe", "god": "hermes", "desc": "Chaque vague gagnée rapporte {interest%} du bronze en caisse ({interest_cap} au plus).", "mods": {"interest": 0.06, "interest_cap": 100}, "start": true}
  },
  "quests": [
   {"id": "q_wave3", "name": "Le défilé tient", "desc": "Repousser 3 vagues dans une partie.", "scope": "run", "stat": "waves", "value": 3, "unlock": ["weapon", "sword"]},

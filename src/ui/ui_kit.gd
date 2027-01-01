@@ -485,6 +485,15 @@ static func fit_size(font: Font, s: String, width: float, size: int, least := 16
 	return size
 
 
+## Nom trop long même à la plus petite taille : on le coupe.
+static func shorten(font: Font, s: String, width: float, size: int) -> String:
+	if font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= width:
+		return s
+	while s.length() > 1 and font.get_string_size(s + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
+		s = s.left(-1)
+	return s + "…"
+
+
 ## Portrait de l'homme i, dans sa tenue. S'il est roi, avec son arme.
 static func likeness(i: int, king := false, weapon := "spear") -> Texture2D:
 	if king:

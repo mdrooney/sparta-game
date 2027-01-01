@@ -122,6 +122,8 @@ var banner := {}
 var _strike := ""                  ## genre du coup en préparation
 var _strike_force := 0.0
 var _leap_level := 1
+var _spin_level := 1
+var throne := {} # tous ceux qui ont porté le casque : jamais au podium
 var _dash_speed := 0.0
 var _dash_hit := {}
 var _dash_buffer := 0.0
@@ -246,14 +248,25 @@ func mod(key: String) -> float:
 	return mods.get(key, 0.0)
 
 
-## Rendement décroissant : plein effet jusqu'à `knee`, puis tend vers `knee + room` sans jamais s'arrêter.
-func soft(key: String, knee: float, room: float) -> float:
-	var v := mod(key)
-	return v if v <= knee else knee + room * (1.0 - exp(-(v - knee) / room))
+## Effets à rendement décroissant : plein effet jusqu'à `[0]`, puis tend vers `[0] + [1]` sans jamais s'arrêter.
+const CURVES := {"ally_block": [0.15, 0.2], "crit": [0.4, 0.4], "speed": [0.4, 0.4], "javelin_blast": [3.0, 2.0], "free_heal": [0.45, 0.22], "carapace": [4.0, 4.0]}
+
+
+## Ce que vaut vraiment une somme de faveurs.
+static func curved(key: String, v: float) -> float:
+	if not CURVES.has(key) or v <= CURVES[key][0]:
+		return v
+	var knee: float = CURVES[key][0]
+	var room: float = CURVES[key][1]
+	return knee + room * (1.0 - exp(-(v - knee) / room))
+
+
+func soft(key: String) -> float:
+	return curved(key, mod(key))
 
 
 func block_bonus() -> float:
-	return soft("ally_block", 0.15, 0.2) + mod("ally_block_upgrade")
+	return soft("ally_block") + mod("ally_block_upgrade")
 
 
 ## Galons d'un homme, couronnes comprises.
@@ -270,11 +283,11 @@ func wave_kills(i: int) -> int:
 	return kills[i] - _kills_before[i]
 
 
-## Meilleurs tueurs de la vague, roi exclu, morts compris.
+## Meilleurs tueurs de la vague, rois exclus, morts compris.
 func podium(n := 3) -> PackedInt32Array:
 	var out: PackedInt32Array = []
 	for i in FOE:
-		if i == king or wave_kills(i) <= 0:
+		if throne.has(i) or wave_kills(i) <= 0:
 			continue
 		var at := out.size()
 		while at > 0 and wave_kills(out[at - 1]) < wave_kills(i):
@@ -306,7 +319,7 @@ func radius_of(i: int) -> float:
 
 
 func shield_max() -> float:
-	return bal.ally.shield * (1.0 + 3.0 * (mod("ally_block") + mod("ally_block_upgrade")))
+	return bal.ally.shield * (1.0 + mod("shield_hp") + 3.0 * mod("ally_block_upgrade"))
 
 
 func front_x() -> float:
@@ -333,6 +346,7 @@ func _muster() -> void:
 		_next_uid += 1
 	allies = n
 	king = 0
+	throne = {0: true}
 	max_hp[0] = bal.king.hp
 	hp[0] = max_hp[0]
 	for i in range(1, n):
@@ -759,7 +773,7 @@ func _use_power(slot_: int) -> void:
 					hp[i] = minf(hp[i] + max_hp[i] * float(d.heal), max_hp[i])
 		"whirlwind":
 			king_spin = float(d.time) + 0.4 * (p.level - 1)
-			_leap_level = p.level
+			_spin_level = p.level
 		"banner":
 			banner = {"x": x[king], "y": y[king], "r": float(d.radius) + 0.5 * (p.level - 1), "t": float(d.time) + 1.5 * (p.level - 1)}
 
@@ -917,7 +931,7 @@ func _step_king(input: BattleInput) -> void:
 		king_block = true
 	else:
 		king_block = false
-	var spd: float = k.speed * (1.0 + soft("speed", 0.4, 0.4))
+	var spd: float = k.speed * (1.0 + soft("speed"))
 	if king_dash > 0.0:
 		king_dash -= DT
 		if king_dash < 0.001: # l'arrondi ajoutait un pas à la percée
@@ -970,7 +984,7 @@ func _step_king(input: BattleInput) -> void:
 		if tick % 6 == 0 and free:
 			var d: Dictionary = data.content.powers.whirlwind
 			atk_tick[i] = tick
-			_hit_shape({"shape": "arc", "reach": d.radius, "angle": 360, "push": d.push}, king_damage() * float(d.damage) * (1.0 + float(k.power_level) * (_leap_level - 1)))
+			_hit_shape({"shape": "arc", "reach": d.radius, "angle": 360, "push": d.push}, king_damage() * float(d.damage) * (1.0 + float(k.power_level) * (_spin_level - 1)))
 		return
 	if king_wind > 0.0:
 		king_wind -= DT
@@ -1053,8 +1067,10 @@ func _king_strike() -> void:
 	if hit > 0:
 		if _strike == "finish" and mod("finisher_bolt") > 0.0:
 			_zeus(int(mod("finisher_bolt")))
-		if rng.randf() < mod("king_lightning"):
-			_zeus(3)
+		# Au-delà de 100 %, une deuxième salve devient possible, puis une troisième.
+		var bolts := int(mod("king_lightning")) + int(rng.randf() < fmod(mod("king_lightning"), 1.0))
+		if bolts > 0:
+			_zeus(3 * bolts)
 
 
 ## Frappe du roi dans une forme : "line", "arc", "chain" ou "fan". Rend le nombre de touchés.
@@ -1138,6 +1154,7 @@ func _crown() -> void:
 	if best < 0:
 		return
 	king = best
+	throne[best] = true
 	for r in rows.size():
 		var at := rows[r].find(best)
 		if at >= 0:
@@ -1180,9 +1197,9 @@ func _step_allies() -> void:
 	var strikes_in_shell := posture == "tortoise" and mod("tortoise_strike") > 0.0
 	var fights: bool = p.attack or strikes_in_shell
 	var reach: float = a.reach_phalanx if posture == "phalanx" else a.reach
-	var spd: float = a.speed * p.speed * (1.0 + soft("speed", 0.4, 0.4))
+	var spd: float = a.speed * p.speed * (1.0 + soft("speed"))
 	if posture == "tortoise" and mod("carapace") > 0.0:
-		spd = a.speed * (1.0 + soft("speed", 0.4, 0.4))
+		spd = a.speed * (1.0 + soft("speed"))
 	var chase: float = p.chase
 	var dmg: float = a.damage * p.damage * (1.0 + mod("ally_damage")) * (1.0 + mod("ally_damage_upgrade")) * _heat()
 	if strikes_in_shell:
@@ -1195,7 +1212,7 @@ func _step_allies() -> void:
 	var kx := x[king]
 	var ky := y[king]
 	var king_on := king_down <= 0.0
-	var crit := soft("crit", 0.4, 0.4)
+	var crit := soft("crit")
 	var cooldown: float = a.cooldown
 	var regroup := hold and foes > 0
 	for i in FOE:
@@ -1794,6 +1811,7 @@ func hurt(i: int, dmg: float, sx: float, sy: float, src: int, kind := "melee") -
 				chance += float(data.content.powers.banner.block)
 			if warcry_time > 0.0:
 				dmg *= 1.0 - minf(mod("warcry_armor"), 0.9)
+			chance = minf(chance, 0.95)
 			if shield[i] <= 0.0 or stun[i] > 0.0:
 				chance = 0.0
 			elif kind != "arrow" and (sx - x[i]) * face[i] < -0.4:
@@ -1811,7 +1829,7 @@ func hurt(i: int, dmg: float, sx: float, sy: float, src: int, kind := "melee") -
 				elif kind == "melee" and src >= FOE and mod("thorns") > 0.0:
 					hurt(src, mod("thorns"), x[i], y[i], i)
 				if posture == "tortoise" and mod("carapace") > 0.0 and src >= FOE:
-					_push(src, Vector2(0.8 * minf(mod("carapace"), 6.0), 0.0))
+					_push(src, Vector2(0.8 * soft("carapace"), 0.0))
 				return
 	hp[i] -= dmg
 	hit_tick[i] = tick
@@ -1948,7 +1966,7 @@ func _step_shots() -> void:
 			if t >= 0:
 				hurt(t, dmg, from, by, -1, "arrow")
 		else:
-			var blast := soft("javelin_blast", 3.0, 2.0)
+			var blast := soft("javelin_blast")
 			var blaze := mod("ignite") > 0.0 and rng.randf() < mod("ignite") * 2.0
 			_kill_credit = "javelin"
 			if blast > 0.0:

@@ -55,6 +55,19 @@ func bind(sim: BattleSim) -> void:
 		_people.erase(_queue.pop_back())
 
 
+## Plus de partie en cours : chacun attend la suivante.
+func release() -> void:
+	_sim = null
+	_lot.clear()
+	_logins.fill("")
+	_names.fill("")
+	_fallen.clear()
+	_queue.clear()
+	for login: String in _people:
+		_people[login].man = -1
+		_queue.append(login)
+
+
 ## Message du chat : `!300` inscrit, `!quit` retire. Le reste est ignoré.
 func on_message(login: String, display: String, text: String) -> void:
 	if not text.left(8).contains("!"): # presque tout le chat

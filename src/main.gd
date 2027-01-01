@@ -130,6 +130,8 @@ func _exit_tree() -> void:
 
 func _connect() -> void:
 	title.start.connect(func() -> void: start_run())
+	for c: Control in [audience, options, quests, pause, end, title, boon, camp]:
+		c.visibility_changed.connect(_guard_focus)
 	title.quests.connect(func() -> void: _open_quests(null))
 	title.options.connect(_open_options)
 	title.audience.connect(_open_audience)
@@ -217,6 +219,7 @@ func show_title() -> void:
 	_new_campaign(Profile.load_from(data, ""))
 	for c: Control in [hud, labels, camp, boon, podium, debug, pause, end, quests, options, audience]:
 		c.hide()
+	viewers.release()
 	title.open()
 	audio.set_mood("title")
 
@@ -380,10 +383,31 @@ func _mask_names() -> void:
 	viewers.hidden = not viewers.hidden
 	if viewers.hidden:
 		hud.forget_names()
+	_redraw(self)
 	if audience.visible:
 		audience.refresh()
 	elif screen == Screen.RUN and hud.visible:
 		hud.notice("NOMS MASQUÉS" if viewers.hidden else "NOMS AFFICHÉS", "F9 pour changer", UiKit.DIM, 1.4)
+
+
+## Les écrans immobiles (pause, récapitulatif) ne se redessinent pas d'eux-mêmes.
+func _redraw(node: Node) -> void:
+	for c in node.get_children():
+		if c is CanvasItem:
+			if not c.visible:
+				continue
+			c.queue_redraw()
+		_redraw(c)
+
+
+## Sous un écran ouvert par-dessus, rien ne doit recevoir les flèches ni Entrée.
+func _guard_focus() -> void:
+	var covered := false
+	for c: Control in [audience, options, quests, pause, end, title, boon, camp]:
+		var want := Control.FOCUS_BEHAVIOR_DISABLED if covered else Control.FOCUS_BEHAVIOR_INHERITED
+		if c.focus_behavior_recursive != want:
+			c.focus_behavior_recursive = want
+		covered = covered or c.visible
 
 
 func _close_overlay() -> void:
