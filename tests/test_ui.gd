@@ -371,10 +371,13 @@ func _powers(ids: Array[String], owned: Array[String]) -> void:
 	_frames(60)
 
 
-func _fake_podium() -> void:
+## Trois tueurs connus ; `first` passe devant, même s'il est l'un d'eux.
+func _fake_podium(first := -1) -> void:
 	var s: BattleSim = main.campaign.sim
 	for k in 3:
 		s.kills[20 + k] = 12 - k * 3
+	if first >= 0:
+		s.kills[first] = 50
 	_clear_wave()
 
 
@@ -385,8 +388,7 @@ func test_podium() -> void:
 	_frames(5)
 	main.viewers.request("lectrice", "Lectrice_du_Soir")
 	var i: int = main.viewers.index_of("lectrice")
-	c.sim.kills[i] = 50
-	_fake_podium()
+	_fake_podium(i)
 	check(main.podium.visible and not main.boon.visible, "le podium passe avant la faveur")
 	check(c.report.podium[0].id == i and UiKit.man(data, i) == "Lectrice_du_Soir", "le spectateur est premier sous son nom")
 	check(main.world.champion() == i, "champion couronné dans la mêlée")

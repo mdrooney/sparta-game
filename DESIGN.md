@@ -159,7 +159,8 @@ exploits débloqués, records, et la **stèle** : le nom des 300, avec la vague 
 3. Roi mort avec des survivants : nouveau roi en 2 s.
 4. La phalange immobile sans aucune action du joueur meurt avant la vague 8. Sur 8 parties ou plus, faveurs initiales :
    fin médiane du bot moyen aux vagues 13 à 17, du bot adroit (qui suit un dieu) aux vagues 18 à 23.
-   Vivants médians du bot moyen : environ 290 à la vague 3, 265 à la 5, 180 à la 8, 120 à la 11.
+   Vivants médians du bot moyen : environ 295 à la vague 3, 275 à la 5, 185 à la 8, 130 à la 11.
+   Part du roi dans les tués : sous 50 % en médiane ; la troupe doit rester la première arme du joueur.
 5. Tortue contre archers : au moins 3 fois moins de pertes que l'assaut immobile.
 6. Un pas de simulation à 300 + 420 combattants tient en moins de 10 ms en moyenne.
 7. Chaque exploit est réalisable et débloque quelque chose qui existe.
